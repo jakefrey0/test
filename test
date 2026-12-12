@@ -1,0 +1,3060 @@
+// ==UserScript==
+// @name         Poker Enhanced
+// @namespace    http://tampermonkey.net/
+// @version      2026-03-21
+// @description  Poker HUD Torn City
+// @author       Krampus
+// @match        https://www.torn.com/page.php?sid=holdem*
+// @grant        GM_setValue
+// @grant        GM_getValue
+// @run-at       document-end
+// ==/UserScript==
+
+// TODO::
+
+// Fix bug: Script fails after switching tables, would need to refresh once in new table
+// Fix bug: Showdown on turn doesn't trigger Better Showdown
+
+const logImages = [
+    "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"
+];
+
+
+
+
+class PokerPlayer {
+    constructor(id, name = "Unknown") {
+        this.id = id;
+        this.name = name;
+        this.stackSize = "0.0BB";
+        this.totalHandsPlayed = 0;
+        this.handsVPIPed = 0;
+
+        // Stat Tracking
+        this.threeBetOpportunities = 0;
+        this.threeBetSuccesses = 0;
+        this.handsRaisedPreFlop = 0; // For PFR
+
+        // For AF Calculation: (Bets + Raises) / Calls
+        this.totalBetsAndRaises = 0;
+        this.totalCalls = 0;
+
+        this.foldToCbetFlopOpp = 0;
+        this.foldToCbetFlopSuccess = 0;
+
+        this.foldToCbetTurnOpp = 0;
+        this.foldToCbetTurnSuccess = 0;
+
+        this.cBetFlopOpp = 0;
+        this.cBetFlopDone = 0;
+
+        this.cBetTurnOpp = 0;
+        this.cBetTurnDone = 0;
+
+        this.cBetRiverOpp = 0;
+        this.cBetRiverDone = 0;
+
+        this.totalCBets=0;
+        this.isPreflopAggressor=false;
+        this.missedFlopCB=false;
+        this.didFlopCB=false;
+        this.hasActedThisStreet=false;
+        this.didTurnCB = false;
+        this.facingCbet = false;
+        this.hasFolded=true;
+
+        this.positionNo = null;
+        this.hasActed = true;
+        this.posted = false;
+        this.notes = "";
+    }
+
+    getVPIP() {
+        if (this.totalHandsPlayed === 0) return 0;
+        return ((this.handsVPIPed / this.totalHandsPlayed) * 100).toFixed(1);
+    }
+
+    get3BetPct() {
+        if (this.threeBetOpportunities === 0) return 0;
+        return ((this.threeBetSuccesses / this.threeBetOpportunities) * 100).toFixed(1);
+    }
+
+    getPFR() {
+        if (this.totalHandsPlayed === 0) return 0;
+        return ((this.handsRaisedPreFlop / this.totalHandsPlayed) * 100).toFixed(1);
+    }
+
+    getAF() {
+        if (this.totalCalls === 0) return this.totalBetsAndRaises > 0 ? "Inf" : "0.0";
+        return (this.totalBetsAndRaises / this.totalCalls).toFixed(1);
+    }
+    getCbetPct () {
+         if (cBetOpportunities===0) return 0;
+         return cBets/cBetOpportunities;
+    }// 1. Fold to 3-Bet%
+    getFoldTo3BetPct() {
+        if (this.foldTo3BetOpportunities === 0) return "0.0";
+        return ((this.foldTo3BetSuccesses / this.foldTo3BetOpportunities) * 100).toFixed(1);
+    }
+
+    // 2. C-Bet Flop%
+    getCBFlopPct() {
+        if (this.cBetFlopOpp === 0) return "0.0";
+        return ((this.cBetFlopDone / this.cBetFlopOpp) * 100).toFixed(1);
+    }
+
+    // 3. C-Bet Turn%
+    getCBTurnPct() {
+        if (this.cBetTurnOpp === 0) return "0.0";
+        return ((this.cBetTurnDone / this.cBetTurnOpp) * 100).toFixed(1);
+    }
+
+    // 4. Triple Barrel% (C-Bet River)
+    getTripleBarrelPct() {
+        if (this.cBetRiverOpp === 0) return "0.0";
+        return ((this.cBetRiverDone / this.cBetRiverOpp) * 100).toFixed(1);
+    }// How often they fold to the first continuation bet
+    getFoldToCBFlop() {
+        if (this.foldToCbetFlopOpp === 0) return "0.0";
+        return ((this.foldToCbetFlopSuccess / this.foldToCbetFlopOpp) * 100).toFixed(1);
+    }
+
+    // How often they fold to the second barrel
+    getFoldToCBTurn() {
+        if (this.foldToCbetTurnOpp === 0) return "0.0";
+        return ((this.foldToCbetTurnSuccess / this.foldToCbetTurnOpp) * 100).toFixed(1);
+    }
+    // 3. Optional: Total Fold to C-bet (Combined)
+    getTotalFoldToCBPct() {
+        const totalOpp = this.foldToCbetFlopOpp + this.foldToCbetTurnOpp;
+        const totalSuccess = this.foldToCbetFlopSuccess + this.foldToCbetTurnSuccess;
+
+        if (totalOpp === 0) return "0.0";
+        return ((totalSuccess / totalOpp) * 100).toFixed(1);
+    }
+}
+
+(function() {
+    'use strict';
+
+    const logPrefix="Current game history: \n";
+    let currentAdvice="...",showdownGraphicScrollCheckNeeded=true,streetCounter=0,logImageOverlay=null,assistDiv = null,allPlayersRevealed=false,antiMisclick=GM_getValue("antiMisclick",false),actionHud=GM_getValue("actionHud",false),playersInHand=[],playersRevealed=[],skipNext=false,holdemWrapper = null,forceBtnOff=false, isPostFlop=false, currentBetLevel=1,currentGameLog = logPrefix+"[!] The start of this game's history is missing and has not been documented likely to the user joining the table mid-game but begins here\n";
+    let playerRegistry = {}, hudPositions = GM_getValue("hudPositions", {}), showdownOverlay=null,showdown=false,betterShowdowns=true;
+    const playersLastReveals = new Map();
+    let currentStreet="preflop",playerCards="",playerIsPreflopAggressor=false,playerStack=0,communityCards="",playerName,isTournamentMode=false,rngHidden=GM_getValue("rngHidden", true),hudHidden=GM_getValue("hudHidden", true),debugMode=GM_getValue("debugMode", false),hasActed=false,positionNo=null;
+    const hero = {
+        totalHandsPlayed: 0,
+        handsVPIPed: 0,
+        handsRaisedPreFlop: 0,
+        threeBetSuccesses: 0,
+        totalBetsAndRaises: 0,
+        totalCalls: 0,
+        cBetFlopDone: 0,
+        cBetFlopOpp: 0,
+        cBetTurnDone: 0,
+        cBetTurnOpp: 0,
+        cBetRiverDone: 0,
+        cBetRiverOpp: 0,
+        hasVPIPedThisHand: false,
+        hasRaisedPreFlopThisHand: false,
+        hasThreeBetThisHand: false,
+        hasActedThisStreet: false
+    };
+
+
+    // ==========================================
+    // CUSTOM BET PRESET SETTINGS
+    // ==========================================
+
+    const defaultBetPresetSettings = {
+        preflop: [2, 2.5, 3],
+        preflopFourth: {
+            base: 3,
+            perLimper: 2
+        },
+        postflop: [50, 75, 100, 125]
+    };
+
+    function loadBetPresetSettings() {
+        const saved = GM_getValue("betPresetSettings", defaultBetPresetSettings);
+
+        return {
+            preflop: Array.isArray(saved.preflop) && saved.preflop.length >= 3
+                ? saved.preflop.slice(0, 3).map(Number)
+                : [...defaultBetPresetSettings.preflop],
+
+            preflopFourth: {
+                base: Number(saved.preflopFourth?.base ?? defaultBetPresetSettings.preflopFourth.base),
+                perLimper: Number(saved.preflopFourth?.perLimper ?? defaultBetPresetSettings.preflopFourth.perLimper)
+            },
+
+            postflop: Array.isArray(saved.postflop) && saved.postflop.length >= 3
+                ? [
+                    ...saved.postflop.slice(0, 3).map(Number),
+                    Number(saved.postflop[3] ?? defaultBetPresetSettings.postflop[3])
+                ]
+                : [...defaultBetPresetSettings.postflop]
+        };
+    }
+
+    let betPresetSettings = loadBetPresetSettings();
+    let betPresetObserver = null;
+    const betPresetButtons = new WeakSet();
+    const fourthBetPresetButtons = new WeakSet();
+
+    // Find the game's own updateBetAmount function and current values.
+    function getBetComponentProps(button) {
+        const fiberKey = Object.keys(button).find(key =>
+            key.startsWith("__reactFiber")
+        );
+
+        if (!fiberKey) return null;
+
+        let fiber = button[fiberKey];
+
+        while (fiber) {
+            const props = fiber.memoizedProps;
+
+            if (props && typeof props.updateBetAmount === "function") {
+                return props;
+            }
+
+            fiber = fiber.return;
+        }
+
+        return null;
+    }
+
+    function updateBetPresetButtons() {
+        const panel = document.querySelector('[class*="betPanel"]');
+        if (!panel) return;
+
+        const optionsContainer = panel.querySelector('[class*="betOptions"]');
+        if (!optionsContainer) return;
+
+        let buttons = [...optionsContainer.querySelectorAll('button[class*="option"]')];
+
+        // Exclude our inserted fourth button when identifying the game's buttons.
+        const gameButtons = buttons.filter(button =>
+            !button.dataset.pokerFourthPreset
+        );
+
+        if (gameButtons.length !== 5) return;
+
+        const props = getBetComponentProps(gameButtons[1]);
+        if (!props) return;
+
+        const isPreflop = props.isPreflop;
+
+        const settings = isPreflop
+            ? betPresetSettings.preflop
+            : betPresetSettings.postflop.slice(0, 3);
+
+        const labels = isPreflop
+            ? ["Min", ...settings.map(value => `${value} BB`), "Max"]
+            : ["Min", ...settings.map(value => `${value}%`), "Max"];
+
+        // Update the original three preset buttons.
+        gameButtons.forEach((button, index) => {
+            if (button.textContent.trim() !== labels[index]) {
+                button.textContent = labels[index];
+            }
+
+            if (index >= 1 && index <= 3 && !betPresetButtons.has(button)) {
+                betPresetButtons.add(button);
+
+                button.addEventListener("click", function(event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+
+                    const currentContainer = button.closest('[class*="betOptions"]');
+                    const currentButtons = currentContainer
+                        ? [...currentContainer.querySelectorAll('button[class*="option"]:not([data-poker-fourth-preset])')]
+                        : [];
+
+                    const currentIndex = currentButtons.indexOf(button);
+
+                    if (currentIndex < 1 || currentIndex > 3) return;
+
+                    const currentProps = getBetComponentProps(button);
+                    if (!currentProps) return;
+
+                    const currentSettings = currentProps.isPreflop
+                        ? betPresetSettings.preflop
+                        : betPresetSettings.postflop;
+
+                    const configuredValue = currentSettings[currentIndex - 1];
+
+                    let amount;
+
+                    if (currentProps.isPreflop) {
+                        amount = currentProps.bigBlind * configuredValue;
+                    } else {
+                        amount = currentProps.totalPot * (configuredValue / 100);
+                    }
+
+                    amount = Math.round(amount);
+
+                    amount = Math.max(
+                        currentProps.minBet,
+                        Math.min(amount, currentProps.maxBet)
+                    );
+
+                    currentProps.updateBetAmount(amount);
+                }, true);
+            }
+        });
+
+        // Create the fourth preset button if it does not exist.
+        let fourthButton = optionsContainer.querySelector('[data-poker-fourth-preset]');
+
+        if (!fourthButton) {
+            fourthButton = document.createElement("button");
+            fourthButton.type = "button";
+            fourthButton.className = gameButtons[4].className;
+            fourthButton.dataset.pokerFourthPreset = "true";
+
+            optionsContainer.insertBefore(fourthButton, gameButtons[4]);
+
+            fourthButton.addEventListener("click", function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+
+                const currentContainer = buttonContainer();
+                if (!currentContainer) return;
+
+                const currentGameButtons = [
+                    ...currentContainer.querySelectorAll('button[class*="option"]:not([data-poker-fourth-preset])')
+                ];
+
+                const currentProps = getBetComponentProps(currentGameButtons[1]);
+                if (!currentProps) return;
+
+                let amount;
+
+                if (currentProps.isPreflop) {
+                    const limpers = 1; // Dummy variable; replace with actual limper count later.
+
+                    const baseBB = betPresetSettings.preflopFourth.base;
+                    const BBPerLimper = betPresetSettings.preflopFourth.perLimper;
+
+                    const totalBB = baseBB + (BBPerLimper * limpers);
+
+                    amount = currentProps.bigBlind * totalBB;
+                } else {
+                    const percentage = betPresetSettings.postflop[3];
+
+                    amount = currentProps.totalPot * (percentage / 100);
+                }
+
+                amount = Math.round(amount);
+
+                amount = Math.max(
+                    currentProps.minBet,
+                    Math.min(amount, currentProps.maxBet)
+                );
+
+                currentProps.updateBetAmount(amount);
+
+                function buttonContainer() {
+                    return fourthButton.closest('[class*="betOptions"]');
+                }
+            }, true);
+
+            fourthBetPresetButtons.add(fourthButton);
+        }
+
+        // Update the fourth button only when its label changes.
+        let fourthLabel;
+
+        if (isPreflop) {
+            const base = betPresetSettings.preflopFourth.base;
+            const perLimper = betPresetSettings.preflopFourth.perLimper;
+
+            fourthLabel = `${base} + ${perLimper}/L BB`;
+        } else {
+            fourthLabel = `${betPresetSettings.postflop[3]}%`;
+        }
+
+        if (fourthButton.textContent !== fourthLabel) {
+            fourthButton.textContent = fourthLabel;
+        }
+    }
+
+    // Watch for the game rebuilding its betting panel.
+    function installBetPresetObserver() {
+        if (betPresetObserver || !document.body) return;
+
+        betPresetObserver = new MutationObserver(() => {
+            updateBetPresetButtons();
+        });
+
+        betPresetObserver.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
+        updateBetPresetButtons();
+    }
+
+
+
+    // ==========================================
+    // BET SETTINGS WINDOW
+    // ==========================================
+
+    function openBetSettings() {
+        let modal = document.getElementById("poker-bet-settings-modal");
+
+        if (modal) {
+            modal.remove();
+        }
+
+        modal = document.createElement("div");
+        modal.id = "poker-bet-settings-modal";
+
+        Object.assign(modal.style, {
+            position: "fixed",
+            inset: "0",
+            zIndex: "2147483647",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            background: "rgba(0,0,0,0.8)",
+            fontFamily: "Arial, sans-serif"
+        });
+
+        modal.innerHTML = `
+            <div style="
+                width: 390px;
+                max-width: 90vw;
+                max-height: 90vh;
+                overflow-y: auto;
+                background: #151515;
+                color: #ddd;
+                border: 1px solid #555;
+                border-radius: 6px;
+                padding: 20px;
+                box-shadow: 0 5px 30px #000;
+            ">
+                <h3 style="margin: 0 0 18px; color: #aaa;">
+                    Bet Preset Settings
+                </h3>
+
+                <div style="font-weight: bold; color: #ddd; margin-bottom: 10px;">
+                    Preflop
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+                    ${[0, 1, 2].map(i => `
+                        <label style="flex: 1; font-size: 11px;">
+                            Preset ${i + 1}
+                            <input
+                                id="bet-preflop-${i}"
+                                type="number"
+                                min="0.1"
+                                step="0.1"
+                                style="
+                                    display: block;
+                                    width: 100%;
+                                    box-sizing: border-box;
+                                    margin-top: 5px;
+                                    padding: 7px;
+                                    background: #222;
+                                    color: white;
+                                    border: 1px solid #555;
+                                "
+                            >
+                            <span style="color: #888;">BB</span>
+                        </label>
+                    `).join("")}
+                </div>
+
+                <div style="
+                    border: 1px solid #444;
+                    border-radius: 4px;
+                    padding: 10px;
+                    margin-bottom: 18px;
+                ">
+                    <div style="font-weight: bold; font-size: 12px; margin-bottom: 10px;">
+                        Preset 4 — Raise per limper
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <label style="flex: 1; font-size: 11px;">
+                            Base amount
+                            <input
+                                id="bet-preflop-fourth-base"
+                                type="number"
+                                min="0"
+                                step="0.1"
+                                style="
+                                    display: block;
+                                    width: 100%;
+                                    box-sizing: border-box;
+                                    margin-top: 5px;
+                                    padding: 7px;
+                                    background: #222;
+                                    color: white;
+                                    border: 1px solid #555;
+                                "
+                            >
+                            <span style="color: #888;">BB</span>
+                        </label>
+
+                        <span style="font-size: 18px; margin-top: 12px;">+</span>
+
+                        <label style="flex: 1; font-size: 11px;">
+                            Additional amount
+                            <input
+                                id="bet-preflop-fourth-limper"
+                                type="number"
+                                min="0"
+                                step="0.1"
+                                style="
+                                    display: block;
+                                    width: 100%;
+                                    box-sizing: border-box;
+                                    margin-top: 5px;
+                                    padding: 7px;
+                                    background: #222;
+                                    color: white;
+                                    border: 1px solid #555;
+                                "
+                            >
+                            <span style="color: #888;">BB per limper</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="height: 1px; background: #555; margin: 15px 0;"></div>
+
+                <div style="font-weight: bold; color: #ddd; margin-bottom: 10px;">
+                    Postflop
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 22px;">
+                    ${[0, 1, 2, 3].map(i => `
+                        <label style="font-size: 11px;">
+                            Preset ${i + 1}
+                            <input
+                                id="bet-postflop-${i}"
+                                type="number"
+                                min="0.1"
+                                step="0.1"
+                                style="
+                                    display: block;
+                                    width: 100%;
+                                    box-sizing: border-box;
+                                    margin-top: 5px;
+                                    padding: 7px;
+                                    background: #222;
+                                    color: white;
+                                    border: 1px solid #555;
+                                "
+                            >
+                            <span style="color: #888;">%</span>
+                        </label>
+                    `).join("")}
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button id="bet-settings-exit" style="
+                        padding: 7px 16px;
+                        background: #333;
+                        color: #ddd;
+                        border: 1px solid #555;
+                        cursor: pointer;
+                    ">Exit</button>
+
+                    <button id="bet-settings-save" style="
+                        padding: 7px 16px;
+                        background: #541111;
+                        color: white;
+                        border: 1px solid #933;
+                        cursor: pointer;
+                    ">Save</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        betPresetSettings.preflop.forEach((value, i) => {
+            modal.querySelector(`#bet-preflop-${i}`).value = value;
+        });
+
+        modal.querySelector("#bet-preflop-fourth-base").value =
+            betPresetSettings.preflopFourth.base;
+
+        modal.querySelector("#bet-preflop-fourth-limper").value =
+            betPresetSettings.preflopFourth.perLimper;
+
+        betPresetSettings.postflop.forEach((value, i) => {
+            modal.querySelector(`#bet-postflop-${i}`).value = value;
+        });
+
+        modal.querySelector("#bet-settings-exit").onclick = () => {
+            modal.remove();
+        };
+
+        modal.querySelector("#bet-settings-save").onclick = () => {
+            const preflop = [0, 1, 2].map(i =>
+                Number(modal.querySelector(`#bet-preflop-${i}`).value)
+            );
+
+            const preflopFourth = {
+                base: Number(modal.querySelector("#bet-preflop-fourth-base").value),
+                perLimper: Number(modal.querySelector("#bet-preflop-fourth-limper").value)
+            };
+
+            const postflop = [0, 1, 2, 3].map(i =>
+                Number(modal.querySelector(`#bet-postflop-${i}`).value)
+            );
+
+            const valid = [
+                ...preflop,
+                preflopFourth.base,
+                preflopFourth.perLimper,
+                ...postflop
+            ].every(value =>
+                Number.isFinite(value) && value >= 0
+            );
+
+            if (!valid ||
+                [...preflop, ...postflop].some(value => value <= 0)) {
+                alert("Preset values must be valid numbers. The first three presets and all postflop presets must be greater than zero.");
+                return;
+            }
+
+            betPresetSettings = {
+                preflop,
+                preflopFourth,
+                postflop
+            };
+
+            GM_setValue("betPresetSettings", betPresetSettings);
+
+            modal.remove();
+
+            updateBetPresetButtons();
+        };
+    }
+
+
+    function savePlayerData() {
+        // Convert the class objects into a clean JSON string
+        GM_setValue("poker_database", JSON.stringify(playerRegistry));
+    }
+    function populateCommunityCards(message) {
+        if (!message) return;
+
+        const suitMap = {
+            '♣': 'c',
+            '♦': 'd',
+            '♥': 'h',
+            '♠': 's'
+        };
+
+        // Regex to find all card/suit pairs
+        const cardRegex = /(10|[2-9JQKA])([♣♦♥♠])/g;
+        let match;
+
+        while ((match = cardRegex.exec(message)) !== null) {
+            let rank = match[1];
+            const suit = suitMap[match[2]];
+
+            if (rank === "10") rank = "T";
+            const cardString = `${rank}${suit}`;
+
+            // Check if the card is already in our communityCards string
+            // This prevents "Qc2cKd" becoming "Qc2cKdQc2cKd" if the message repeats
+            if (!communityCards.includes(cardString)) {
+                communityCards += cardString;
+            }
+        }
+
+        console.log("Current Board: " + communityCards);
+    }
+
+    function parseHand(handDiv) {
+        if (!handDiv) return "";
+
+        const rankMap = {
+            "10": "T", "jack": "J", "queen": "Q", "king": "K", "ace": "A",
+            "t": "T", "j": "J", "q": "Q", "k": "K", "a": "A"
+        };
+
+        const rankValues = {
+            "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7,
+            "8": 8, "9": 9, "t": 10, "j": 11, "q": 12, "k": 13, "a": 14
+        };
+
+        const cardContainers = Array.from(handDiv.children).filter(
+            el => el.className.includes("card___")
+        );
+
+        const cards = cardContainers.map(container => {
+            const cardFace = container.querySelector('[class*="fourColors"]');
+            if (!cardFace) return null;
+
+            const match = (cardFace.className || "").match(/([a-z]+)-([a-z0-9]+)___/i);
+            if (!match) return null;
+
+            const suit = match[1][0].toLowerCase();
+            const rawRank = match[2].toLowerCase();
+            const rank = (rankMap[rawRank] || rawRank).toUpperCase();
+
+            return {
+                container,
+                value: rankValues[rank.toLowerCase()] || 0,
+                handString: `${rank}${suit}`
+            };
+        }).filter(Boolean);
+
+        // If the second card is higher, swap the two complete card containers.
+        if (cards.length === 2 && cards[1].value > cards[0].value) {
+            handDiv.insertBefore(cards[1].container, cards[0].container);
+        }
+
+        return cards
+            .sort((a, b) => b.value - a.value)
+            .map(card => card.handString)
+            .join("");
+    }
+
+    const getOrAddPlayer = (playerId, playerName) => {
+        if (!playerRegistry[playerId]) {
+            playerRegistry[playerId] = new PokerPlayer(playerId, playerName.replace("?","").replace("\n",""));
+        }
+        return playerRegistry[playerId];
+    };
+    function isLogFake(gamelog) { return gamelog.includes("history is missing and has not been documented"); }
+    function isNullOrEmpty(str) {
+        return !str || str.trim().length === 0;
+    }
+    const changeFavicon = () => {
+        // Find the existing favicon link element
+        let link = document.querySelector("link[rel*='icon']");
+
+        // If it doesn't exist, create one
+        if (!link) {
+            link = document.createElement('link');
+            link.type = 'image/x-icon';
+            link.rel = 'shortcut icon';
+            document.getElementsByTagName('head')[0].appendChild(link);
+        }
+
+        link.href = 'https://i.imgur.com/XCiCXdD.png';
+    };
+    changeFavicon();
+    const getHand = (communityCards, playerCards) => {
+        if (!playerCards || playerCards.length < 4) return "Waiting for cards...";
+
+        // 1. Combine and Parse cards into an array of objects
+        // '9d4c' -> [{rank: 9, suit: 'd'}, {rank: 4, suit: 'c'}]
+        const allCardsStr = (communityCards + playerCards);
+        const cards = [];
+        for (let i = 0; i < allCardsStr.length; i += 2) {
+            let r = allCardsStr[i];
+            let s = allCardsStr[i + 1];
+            const rankMap = { 'T': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+            const value = rankMap[r] || parseInt(r);
+            cards.push({ rank: value, suit: s, raw: r });
+        }
+
+        if (cards.length < 5) return playerCards===null?"N/A":getPreflopHandName(playerCards);
+
+        // 2. Logic to find the best 5-card hand
+        // For a production Tampermonkey script, we use a helper object to count occurrences
+        const counts = {};
+        const suits = {};
+        cards.forEach(c => {
+            counts[c.rank] = (counts[c.rank] || 0) + 1;
+            suits[c.suit] = (suits[c.suit] || 0) + 1;
+        });
+
+        const sortedRanks = cards.map(c => c.rank).sort((a, b) => b - a);
+        const uniqueRanks = [...new Set(sortedRanks)].sort((a, b) => b - a);
+
+        // Check Flush
+        const flushSuit = Object.keys(suits).find(s => suits[s] >= 5);
+        const isFlush = !!flushSuit;
+
+        // Check Straight
+        let straightHighCard = -1;
+        for (let i = 0; i <= uniqueRanks.length - 5; i++) {
+            if (uniqueRanks[i] - uniqueRanks[i + 4] === 4) {
+                straightHighCard = uniqueRanks[i];
+                break;
+            }
+        }
+        // Low Ace Straight (A, 2, 3, 4, 5)
+        if (straightHighCard === -1 && [14, 5, 4, 3, 2].every(r => uniqueRanks.includes(r))) {
+            straightHighCard = 5;
+        }
+
+        // Map ranks back to names for the output
+        const rankNames = { 14: 'Ace', 13: 'King', 12: 'Queen', 11: 'Jack', 10: 'Ten', 9: '9', 8: '8', 7: '7', 6: '6', 5: '5', 4: '4', 3: '3', 2: '2' };
+        const getName = (r) => rankNames[r];
+
+        // 3. Return Formatted String (simplified priority)
+        if (isFlush && straightHighCard === 14 && flushSuit) return "Royal Flush";
+        if (isFlush && straightHighCard !== -1) return `Straight Flush, ${getName(straightHighCard)} High`;
+
+        const quad = Object.keys(counts).find(r => counts[r] === 4);
+        if (quad) return `Four of a Kind ${getName(quad)}s`;
+
+        const trips = Object.keys(counts).filter(r => counts[r] === 3).sort((a, b) => b - a);
+        const pairs = Object.keys(counts).filter(r => counts[r] === 2).sort((a, b) => b - a);
+
+        if (trips.length > 0 && (trips.length > 1 || pairs.length > 0)) {
+            const fullHousePair = trips[1] || pairs[0];
+            return `${getName(trips[0])}s full of ${getName(fullHousePair)}s`;
+        }
+
+        if (isFlush) return `Flush, ${getName(sortedRanks[0])} High`;
+        if (straightHighCard !== -1) return `Straight, ${getName(straightHighCard)} High`;
+        if (trips.length > 0) return `Three of a Kind ${getName(trips[0])}s`;
+
+        if (pairs.length >= 2) return `Two Pairs of ${getName(pairs[0])}s and ${getName(pairs[1])}s`;
+        if (pairs.length === 1) return `Pair of ${getName(pairs[0])}s`;
+
+        return `${getName(sortedRanks[0])} High`;
+    };
+let showdownHuds = [];
+
+    function updateShowdownHudPositions() {
+        showdownHuds.forEach(({ opponent, hud }) => {
+            if (!opponent.isConnected || !hud.isConnected) return;
+
+            const rect = opponent.getBoundingClientRect();
+
+            const position = {
+                x: Math.max(0, Math.min(rect.right + 8, window.innerWidth - hud.offsetWidth)),
+                y: Math.max(0, Math.min(rect.top, window.innerHeight - hud.offsetHeight))
+            };
+
+            hud.style.left = `${position.x}px`;
+            hud.style.top = `${position.y}px`;
+        });
+    }
+
+    window.addEventListener("scroll", updateShowdownHudPositions, true);
+    window.addEventListener("resize", updateShowdownHudPositions);
+
+    function createShowdownHuds() {
+        const opponents = holdemWrapper.querySelectorAll('[id*="player-"]');
+        const newShowdownHuds = [];
+
+        opponents.forEach(opponent => {
+            const isActive = [...opponent.classList].some(className =>
+                                                          className.startsWith("default") || className.startsWith("active")
+                                                         );
+
+            if (!isActive) return;
+
+            const hud = document.createElement("div");
+
+            Object.assign(hud.style, {
+                position: "fixed",
+                zIndex: "2147483755",
+                left: "0",
+                top: "0",
+                padding: "2px 5px",
+                backgroundColor: "rgba(0, 0, 0, 0.9)",
+                color: "red",
+                fontSize: "32px",
+                fontWeight: "bold",
+                lineHeight: "1",
+                borderRadius: "4px",
+                whiteSpace: "nowrap",
+                display: "inline-block"
+            });
+
+            document.body.appendChild(hud);
+
+            newShowdownHuds.push({ opponent, hud });
+        });
+
+        showdownHuds = newShowdownHuds;
+        updateShowdownHudPositions();
+
+        return showdownHuds;
+    }
+
+    function makeHudDraggable(label, playerId, opponent) {
+    const savedPosition = hudPositions[playerId];
+
+        label.style.position = "fixed";
+        label.style.cursor = "grab";
+        label.style.zIndex = "2147483646";
+
+        const positionBesidePlayer = () => {
+            // Don't reposition HUDs that the user has manually dragged.
+            if (hudPositions[playerId]) return;
+
+            const rect = opponent.getBoundingClientRect();
+
+            const position = clampPosition(
+                rect.right + 8,
+                rect.top
+            );
+
+            label.style.left = `${position.x}px`;
+            label.style.top = `${position.y}px`;
+        };
+
+    // Keep the HUD within the visible screen.
+    const clampPosition = (x, y) => ({
+        x: Math.max(0, Math.min(x, window.innerWidth - label.offsetWidth)),
+        y: Math.max(0, Math.min(y, window.innerHeight - label.offsetHeight))
+    });
+        // Follow the player's profile when scrolling or resizing.
+        window.addEventListener("scroll", positionBesidePlayer, true);
+        window.addEventListener("resize", positionBesidePlayer);
+    if (savedPosition) {
+        const initial = clampPosition(savedPosition.x, savedPosition.y);
+        label.style.left = `${initial.x}px`;
+        label.style.top = `${initial.y}px`;
+    } else {
+        positionBesidePlayer();
+    }
+
+    label.addEventListener("pointerdown", event => {
+        // Never start dragging when interacting with buttons or the notes field.
+        if (event.target.closest("button, textarea, input, select, a")) return;
+
+        if (event.button !== 0) return;
+
+        event.preventDefault();
+
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const startLeft = parseFloat(label.style.left);
+        const startTop = parseFloat(label.style.top);
+
+        label.style.cursor = "grabbing";
+        label.setPointerCapture(event.pointerId);
+
+        const onMove = moveEvent => {
+            const position = clampPosition(
+                startLeft + moveEvent.clientX - startX,
+                startTop + moveEvent.clientY - startY
+            );
+
+            label.style.left = `${position.x}px`;
+            label.style.top = `${position.y}px`;
+        };
+
+        const onEnd = () => {
+            label.style.cursor = "grab";
+
+            hudPositions[playerId] = {
+                x: parseFloat(label.style.left),
+                y: parseFloat(label.style.top)
+            };
+
+            GM_setValue("hudPositions", hudPositions);
+
+            label.removeEventListener("pointermove", onMove);
+            label.removeEventListener("pointerup", onEnd);
+            label.removeEventListener("pointercancel", onEnd);
+        };
+
+        label.addEventListener("pointermove", onMove);
+        label.addEventListener("pointerup", onEnd);
+        label.addEventListener("pointercancel", onEnd);
+    });
+}
+    const updateOpponentsUI = () => {
+        const opponents = holdemWrapper.querySelectorAll('[class*="opponent"]');
+        const hideOpponentsCheckbox = document.getElementById("hideOpponentsCheckbox");
+
+        // 1. SELECTIVE CLEARING
+        // Only remove labels if the Notes View is hidden.
+        // This prevents losing your cursor/text while typing during a game update.
+        const existingLabels = document.querySelectorAll('[id^="assist-label-"]');
+        existingLabels.forEach(label => {
+            const notesView = label.querySelector('.notes-view');
+            if (!notesView || notesView.style.display === 'none') {
+                label.remove();
+            }
+        });
+
+        if (showdown || (hideOpponentsCheckbox && hideOpponentsCheckbox.checked)) return;
+
+        // Standard HUD Color Scheme Logic
+        const getStatColor = (val) => {
+            const n = parseFloat(val);
+            if (n === 0) return '#ff4444';      // Red
+            if (n < 25) return '#4444ff';       // Blue
+            if (n <= 50) return '#ffff00';      // Yellow
+            return '#44ff44';                  // Green
+        };
+
+        if (opponents.length > 0 && opponents.length < 12) {
+            opponents.forEach((o) => {
+                const playerId = o.id;
+
+                // Skip if the label is currently "locked" open for editing
+                if (document.getElementById(`assist-label-${playerId}`)) return;
+
+                // DATA EXTRACTION
+                const nameEl = o.querySelectorAll('[class*="name"]')[0];
+                const stackSize = o.querySelector('[class*="potString"]')?.innerText || "0.0BB";
+                const playerName = nameEl ? nameEl.innerText : "Unknown";
+
+                const player = getOrAddPlayer(playerId, playerName);
+                const vpip = player.getVPIP(),
+                      pfr = player.getPFR(),
+                      af = player.getAF(),
+                      threeBet = player.get3BetPct(),
+                      position = player.positionNo,
+                      isFish = (player.totalHandsPlayed>10)&&(vpip > 35 &&
+    (pfr < 20 || (vpip - pfr) > 15) &&
+    af < 1.5),tripleBarrel=player.getTripleBarrelPct(),
+             cbetFlop=player.getCBFlopPct(),
+             cbetTurn=player.getCBTurnPct(),
+             foldsCbet=player.getTotalFoldToCBPct();
+
+                player.stackSize=stackSize;
+                if (getComputedStyle(o).position === 'static') {
+                    o.style.position = 'relative';
+                }
+
+                // 3. CREATE FRESH LABEL
+                const label = document.createElement('div');
+                label.id = `assist-label-${playerId}`;
+                Object.assign(label.style, {
+                    position: 'fixed', left: '0', top: '0', zIndex: '2147483646',
+                    outline: '1px solid #444', backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    color: 'white', padding: '6px', fontSize: '10px', minWidth: debugMode ? '200px' : '113px',
+                    display: 'flex', flexDirection: 'column', borderRadius: '4px',
+                    boxShadow: '2px 2px 10px rgba(0,0,0,0.5)'
+                });
+
+                // --- STATS VIEW ---
+                const statsView = document.createElement('div');
+                statsView.className = 'stats-view';
+                statsView.innerHTML = `
+                <div style="font-weight: bold; color: #aaa; border-bottom: 1px solid #333; padding-bottom: 2px; margin-bottom: 4px;">
+                    ${playerName}
+                </div>
+                <div style="margin-bottom: 3px;">Stack: <span style="color: #00ff00;">${stackSize}</span></div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>VPIP: <span style="color: ${getStatColor(vpip)}">${vpip}%</span></span>
+                    <span>PFR: <span style="color: ${getStatColor(pfr)}">${pfr}%</span></span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>3Bet%: <span style="color: ${getStatColor(threeBet)}">${threeBet}%</span></span>
+                    <span>AF: <span style="color: ${getStatColor(af)}">${af}</span></span>
+                </div>${debugMode?`
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Folds to CBet%: <span style="color: ${getStatColor(foldsCbet)}">${foldsCbet}%</span></span>
+                    <span>Triple Barrel%: <span style="color: ${getStatColor(tripleBarrel)}">${tripleBarrel}%</span></span>
+                </div>
+                 <div style="display: flex; justify-content: space-between;">
+                    <span>Flop-CBet%: <span style="color: ${getStatColor(cbetFlop)}">${cbetFlop}%</span></span>
+                    <span>Turn-CBet%: <span style="color: ${getStatColor(cbetTurn)}">${cbetTurn}%</span></span>
+                </div>
+                 <div style="display: flex; justify-content: space-between;">
+                    <span>Sample Size: <span style="color: ${getStatColor(player.totalHandsPlayed)}">${player.totalHandsPlayed}</span></span>
+                    <span>Folds to 3Bet%: <span style="color: ${getStatColor(cbetTurn)}">${cbetTurn}%</span></span>
+                </div>
+                 <div style="display: flex; justify-content: space-between;">
+                    <span>Check Raise%: <span style="color: ${getStatColor(player.totalHandsPlayed)}">$X</span></span>
+                    <span>Steal%: <span style="color: ${getStatColor(player.totalHandsPlayed)}">${cbetTurn}%</span></span>
+                </div>
+                 <div style="display: flex; justify-content: space-between;">
+                    <span>Folds to Steal%: <span style="color: ${getStatColor(player.totalHandsPlayed)}">$X</span></span>
+                    <span>Limp%: <span style="color: ${getStatColor(player.totalHandsPlayed)}">${cbetTurn}%</span></span>
+                </div>
+                 <div style="display: flex; justify-content: space-between;">
+                    <span>Won Showdown%: <span style="color: ${getStatColor(player.totalHandsPlayed)}">$X</span></span>
+                    <span>Showdown%: <span style="color: ${getStatColor(player.totalHandsPlayed)}">${cbetTurn}%</span></span>
+                </div>
+                <div style="margin-top: 4px; font-size: 9px; color: #888;">
+                    Pos: ${position === 0 ? "BB" : position === 1 ? "SB" : position === 2 ? "UTG" : (position === null ? "???" : position - 1)}
+                </div>`:""}
+            `;
+
+                const notesBtn = document.createElement('button');
+                notesBtn.innerText = 'OPEN NOTES';
+                Object.assign(notesBtn.style, {
+                    display: 'block', width: '100%', marginTop: '8px',
+                    fontSize: '9px', fontWeight: 'bold', cursor: 'pointer',
+                    backgroundColor: '#222', color: '#ff4444', border: '1px solid #444', padding: '3px 0'
+                });
+                statsView.appendChild(notesBtn);
+
+                // --- NOTES VIEW ---
+                const notesView = document.createElement('div');
+                notesView.className = 'notes-view';
+                notesView.style.display = 'none';
+
+                const textBox = document.createElement('textarea');
+                Object.assign(textBox.style, {
+                    display: 'block', backgroundColor: '#111', color: '#ff0000', border: '1px solid #444',
+                    fontSize: '10px', width: '100%', height: '80px', boxSizing: 'border-box',
+                    resize: 'none', marginBottom: '5px', padding: '4px', fontFamily: 'monospace'
+                });
+
+                // Initial load
+                textBox.value = player.notes || "";
+
+                // SILENT LIVE-SAVE: Updates the player object on every keystroke
+                textBox.oninput = () => {
+                    player.notes = textBox.value;
+                };
+
+                const saveBtn = document.createElement('button');
+                saveBtn.innerText = 'SAVE & EXIT';
+                Object.assign(saveBtn.style, {
+                    display: 'block', width: '100%', fontSize: '9px', cursor: 'pointer',
+                    backgroundColor: '#333', color: 'white', border: '1px solid #555', padding: '3px 0'
+                });
+                notesView.appendChild(textBox);
+                notesView.appendChild(saveBtn);
+
+                // --- ACTIONS ---
+                notesBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    statsView.style.display = 'none';
+                    notesView.style.display = 'block';
+
+                    const fishTag = label.querySelector('.fish-tag');
+                    if (fishTag) fishTag.style.display = 'none';
+
+                    textBox.focus();
+                };
+
+                saveBtn.onclick = (e) => {
+                    e.stopPropagation();
+
+                    // Update the player's notes
+                    player.notes = textBox.value;
+
+                    // Immediately persist the entire database
+                    savePlayerData();
+
+                    notesView.style.display = 'none';
+                    statsView.style.display = 'block';
+
+                    const fishTag = label.querySelector('.fish-tag');
+                    if (fishTag) fishTag.style.display = 'block';
+
+                    // Refresh the HUD
+                    updateOpponentsUI();
+                };
+
+                label.appendChild(statsView);
+                label.appendChild(notesView);
+                if (isFish) {
+                    const fishTag = document.createElement('div');
+                    fishTag.innerText = 'FISH 🤑🐟🤑';
+                    fishTag.className = 'fish-tag';
+                    Object.assign(fishTag.style, {
+                        marginTop: '4px',
+                        padding: '2px 0',
+                        textAlign: 'center',
+                        fontSize: '9px',
+                        fontWeight: 'bold',
+                        border: '1px solid #E9967A',        // d=
+                        backgroundColor: '#FFCCBB',         // =
+                        color: '#003300',                   // =
+                        borderRadius: '3px'
+                    });
+
+                    label.appendChild(fishTag);
+                }
+                document.body.appendChild(label);
+                makeHudDraggable(label, playerId, o);
+            });
+        }
+    };
+    const updateUI = (shouldAct = false) => {
+        if (!assistDiv || !holdemWrapper) return;
+
+        let advice = currentAdvice.replace("FOLD","MUCK").replace("ALL IN","JAM").replace("'","").replace("CHECK WITH INTENT TO RAISE","CHECK RAISE*");
+
+        playerCards = null;
+        const playerWrapper = document.querySelector('[class*="playerMeGateway"]');
+        if (playerWrapper != null) {
+            const stateWrapper = playerWrapper.querySelector('[class*="state"]');
+            if (stateWrapper != null) {
+                const stackWrapper = playerWrapper.querySelector('[class*="pot"]');
+                const handWrapper = playerWrapper.querySelector('[class*="hand"]');
+                if (stackWrapper != null) {
+                    playerStack = stackWrapper.innerText;
+                }
+                if (handWrapper != null) {
+                    playerCards = parseHand(handWrapper)
+                }
+            }
+        }
+        assistDiv.innerHTML = `
+        <div style="display: flex; align-items: center; margin-bottom: 5px;">
+            <div style="width: 32px; height: 32px; padding: 4px; display: flex; justify-content: center; align-items: center; box-sizing: border-box; margin-right: 8px;">
+                <div style="width: 18px; height: 18px; position: relative; transform: rotateX(-15deg) rotateY(15deg);">
+                    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #333; box-shadow: 1px 1px 3px rgba(0,0,0,0.8); border: 0.5px solid #444;"></div>
+                    <div style="position: absolute; top: 0; left: 100%; width: 6px; height: 100%; background-color: #1a1a1a; transform: skewY(-45deg); transform-origin: left top; border: 0.5px solid #222;"></div>
+                    <div style="position: absolute; top: -6px; left: 0; width: 100%; height: 6px; background-color: #4d4d4d; transform: skewX(-45deg); transform-origin: left bottom; border: 0.5px solid #555;"></div>
+                </div>
+            </div>
+            <h3 style="margin: 0; font-size: 14px; color: #aaa; line-height: 32px;">Poker Enhanced</h3>
+        </div>
+
+        <div id="assist-stats">
+            <p style="margin-top: 5px;">
+    Stack size: ${playerStack} &nbsp;&nbsp;&nbsp;
+
+    <label style="cursor:pointer;">
+        <input id="hideOpponentsCheckbox" type="checkbox" ${hudHidden ? 'checked' : ''}> Hide HUD
+    </label> &nbsp;&nbsp;&nbsp;
+
+    <label style="cursor:pointer;">
+        <input id="hideRngCheckbox" type="checkbox" ${rngHidden ? 'checked' : ''}> Hide RNG
+    </label> &nbsp;&nbsp;&nbsp;
+
+    <label style="cursor:pointer;">
+        <input id="advancedStatsCheckbox" type="checkbox" ${debugMode ? 'checked' : ''}> Advanced stats
+    </label>&nbsp;&nbsp;&nbsp;
+
+    <label style="cursor:pointer;">
+        <input id="betterShowdownsCheckbox" type="checkbox" ${betterShowdowns ? 'checked' : ''}> Pct showdowns
+    </label>&nbsp;&nbsp;&nbsp;
+    <label style="cursor:pointer;">
+        <input id="antiMisclickCheckbox" type="checkbox" ${antiMisclick ? 'checked' : ''}> Anti-misclick
+    </label>&nbsp;&nbsp;&nbsp;
+    <label style="cursor:pointer;">
+        <input id="actionHudCheckbox" type="checkbox" ${actionHud ? 'checked' : ''}> Actions HUD
+    </label>&nbsp;&nbsp;&nbsp;`;
+
+        assistDiv.innerHTML += ` <br />
+    <center>
+        <strong style="color:#888;font-size:13px;">
+            HUD Active
+        </strong>
+    </center>
+`;
+
+        let bbhr=1, bb100=-1;
+
+        assistDiv.innerHTML=assistDiv.innerHTML+`
+                <br>
+                Your Hand: ${getHand(communityCards, playerCards).replace("two","deuce").replace("Two","Deuce")} <br>
+            </p><br /><span>Your BB/hr: <span style="color: ${bbhr > 0 ? 'red' : 'blue'};">${bbhr}</span></span>&emsp;<span>Your BB/100: <span style="color: ${bb100 > 0 ? 'red' : 'blue'};">${bb100}</span></span>
+        </div> <div style="position: relative; margin-top: 10px;">
+        <div id="assist-separator" style="height:2px; background-color:#333; margin:10px 0;"></div>
+<button id="cod_btn" type="button"
+        style="background-color: #212121;
+               color: #9e9e9e;
+               padding: 6px 12px;
+               border: 1px solid #333333;
+               border-radius: 4px;
+               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+               font-size: 12px;
+               letter-spacing: 0.02em;
+               cursor: pointer;">
+  Wipe opponent data
+</button>&nbsp;&nbsp;
+<button id="print_btn" type="button"
+        style="background-color: #212121;
+               color: #9e9e9e;
+               padding: 6px 12px;
+               border: 1px solid #333333;
+               border-radius: 4px;
+               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+               font-size: 12px;
+               letter-spacing: 0.02em;
+               cursor: pointer;">
+  Dump data
+</button>&nbsp;&nbsp;
+<button id="bet_config_btn" type="button"
+        style="background-color: #212121;
+               color: #9e9e9e;
+               padding: 6px 12px;
+               border: 1px solid #333333;
+               border-radius: 4px;
+               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+               font-size: 12px;
+               letter-spacing: 0.02em;
+               cursor: pointer;">
+  Bet settings
+</button>&nbsp;&nbsp;
+<button id="hud_reset_btn" type="button"
+        style="background-color: #212121;
+               color: #9e9e9e;
+               padding: 6px 12px;
+               border: 1px solid #333333;
+               border-radius: 4px;
+               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+               font-size: 12px;
+               letter-spacing: 0.02em;
+               cursor: pointer;">
+  Reset HUDs
+</button>&nbsp;&nbsp;
+<button id="gtowizard_btn" type="button"
+        style="background-color: #212121;
+               color: #9e9e9e;
+               padding: 6px 12px;
+               border: 1px solid #333333;
+               border-radius: 4px;
+               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+               font-size: 12px;
+               letter-spacing: 0.02em;
+               cursor: pointer;">
+  Study last hand
+</button>&nbsp;&nbsp;
+<style>
+
+</style>
+`;
+        document.getElementById("hud_reset_btn").onclick = ()=>{
+            hudPositions = {};
+            GM_setValue("hudPositions", {});
+            updateOpponentsUI();
+        }
+        document.getElementById("bet_config_btn").onclick = openBetSettings;
+        document.getElementById("print_btn").onclick=()=> {
+            console.log(playerRegistry);
+        }
+        document.getElementById("cod_btn").onclick=()=> {
+            playerRegistry={}
+            savePlayerData();
+        }
+
+       const hideBox = document.getElementById("hideOpponentsCheckbox");
+        hideBox.onchange = function() {
+            hudHidden = this.checked;
+            GM_setValue("hudHidden", hudHidden);
+
+            if (hudHidden) {
+                document.querySelectorAll('[id^="assist-label-"]').forEach(el => el.remove());
+            } else {
+                updateOpponentsUI();
+            }
+        };
+        const rngBox = document.getElementById("hideRngCheckbox");
+        const rngVisualBox = document.getElementById("poker-rng-box");
+
+        if (rngVisualBox) {
+            rngVisualBox.style.display = rngHidden ? "none" : "flex";
+        }
+
+        rngBox.onchange = function() {
+            rngHidden = this.checked;
+            GM_setValue("rngHidden", rngHidden);
+
+            if (rngVisualBox) {
+                rngVisualBox.style.display = rngHidden ? "none" : "flex";
+            }
+        };
+       const advancedStatsBox = document.getElementById("advancedStatsCheckbox");
+        advancedStatsBox.onchange = function() {
+            debugMode = this.checked;
+            GM_setValue("debugMode", debugMode);
+            updateOpponentsUI();
+        };const showdownsBox = document.getElementById("betterShowdownsCheckbox");
+        showdownsBox.onchange = function() {
+            betterShowdowns = this.checked;
+        };
+        updateOpponentsUI();
+    }
+    function createCommunityCardsOverlay() {
+        if (!overlayTable) return null;
+
+        const original = overlayTable.querySelector('.communityCards___x5rxA');
+
+        if (!original) return null;
+
+        const existing = overlayTable.querySelector('#modified-community-cards');
+        if (existing) return existing;
+
+        const wrapper = document.createElement('div');
+
+        Object.assign(wrapper.style, {
+            display: 'grid',
+            position: 'relative',
+            width: `${original.offsetWidth}px`
+        });
+
+        original.parentElement.insertBefore(wrapper, original);
+        wrapper.appendChild(original);
+
+        const overlay = original.cloneNode(true);
+        overlay.id = 'modified-community-cards';
+
+        Object.assign(original.style, {
+            gridArea: '1 / 1',
+            opacity: '0',
+            pointerEvents: 'none'
+        });
+
+        Object.assign(overlay.style, {
+            gridArea: '1 / 1',
+            position: 'relative',
+            zIndex: '1',
+            width: '100%',
+            pointerEvents: 'none'
+        });
+
+        wrapper.appendChild(overlay);
+
+        return overlay;
+    }
+function parseCommunityCards(message) {
+    // Get the final bracketed list, which contains the community cards.
+    const lists = [...message.matchAll(/\[([^\]]*)\]/g)];
+
+    if (!lists.length) return [];
+
+    const cardText = lists[lists.length - 1][1];
+
+    const suitNames = {
+        '♥': 'hearts',
+        '♦': 'diamonds',
+        '♣': 'clubs',
+        '♠': 'spades'
+    };
+
+    const rankNames = {
+        'A': 'Ace',
+        'K': 'King',
+        'Q': 'Queen',
+        'J': 'Jack'
+    };
+
+    return [...cardText.matchAll(/(10|[2-9]|[AKQJ])\s*([♥♦♣♠])/g)]
+        .map(match => ({
+            rank: match[1],
+            suit: suitNames[match[2]],
+            label: `${rankNames[match[1]] || match[1]} of ${suitNames[match[2]]}`
+        }));
+}
+
+function getCardClass(suit, rank) {
+    const key = `${suit}-${rank}`;
+
+    // Find the actual CSS-module class from the game's stylesheets.
+    for (const sheet of document.styleSheets) {
+        try {
+            for (const rule of sheet.cssRules) {
+                const matches = rule.selectorText?.matchAll(
+                    /\.(hearts|diamonds|clubs|spades)-(A|K|Q|J|10|[2-9])___[A-Za-z0-9_-]+/g
+                );
+
+                if (!matches) continue;
+
+                for (const match of matches) {
+                    if (`${match[1]}-${match[2]}` === key) {
+                        return match[0].slice(1);
+                    }
+                }
+            }
+        } catch (e) {
+            // Skip stylesheets that cannot be accessed.
+        }
+    }
+
+    return null;
+}
+
+function getCardSuffix(suit, rank) {
+    const suffixes = {
+        spades: {
+            A: "m8frK",
+            K: "keDqv",
+            Q: "KTWHd",
+            J: "wY_23",
+            10: "K0_dM",
+            9: "TqLd0",
+            8: "TuEH2",
+            7: "U_M9D",
+            6: "s99pU",
+            5: "ZQ61e",
+            4: "SNNXf",
+            3: "OKEpB",
+            2: "hvfYd"
+        },
+        diamonds: {
+            A: "CHTq9",
+            K: "TVxa2",
+            Q: "qyXE5",
+            J: "pqbmT",
+            10: "nzYAV",
+            9: "oH1vW",
+            8: "gxzWV",
+            7: "c_3IV",
+            6: "Ma9kL",
+            5: "QXOlV",
+            4: "G6Hga",
+            3: "JJ8tE",
+            2: "M7jz7"
+        },
+        hearts: {
+            A: "Y9j4Q",
+            K: "QLvfV",
+            Q: "yOqDS",
+            J: "U5r0H",
+            10: "HSAou",
+            9: "MP9kc",
+            8: "h3_44",
+            7: "ATapG",
+            6: "sEa_y",
+            5: "plYep",
+            4: "DCRPM",
+            3: "uzSiO",
+            2: "AJL_h"
+        },
+        clubs: {
+            A: "EtTKK",
+            K: "Ut7tn",
+            Q: "_ch4r",
+            J: "K92Z6",
+            10: "UEvb6",
+            9: "MRei6",
+            8: "AvRMx",
+            7: "IvwsH",
+            6: "NsFEc",
+            5: "ABfl5",
+            4: "NZP3M",
+            3: "joZu0",
+            2: "algTs"
+        }
+    };
+
+    return suffixes[suit]?.[rank] ?? null;
+}
+function parseHoleCards(cardString) {
+    if (typeof cardString !== "string") return [];
+
+    const matches = [...cardString.matchAll(/(10|[2-9JQKA])([shdc])/gi)];
+
+    return matches.map(match => ({
+        rank: match[1].toUpperCase() === "A" ? 14 :
+              match[1].toUpperCase() === "K" ? 13 :
+              match[1].toUpperCase() === "Q" ? 12 :
+              match[1].toUpperCase() === "J" ? 11 :
+              match[1] === "10" ? 10 : Number(match[1]),
+        suit: match[2].toLowerCase()
+    }));
+}
+
+function convertCommunityCards(cards) {
+    const suitCodes = {
+        hearts: "h",
+        diamonds: "d",
+        clubs: "c",
+        spades: "s"
+    };
+
+    return cards.map(card => ({
+        rank: card.rank === "A" ? 14 :
+              card.rank === "K" ? 13 :
+              card.rank === "Q" ? 12 :
+              card.rank === "J" ? 11 :
+              Number(card.rank),
+        suit: suitCodes[card.suit]
+    }));
+}
+
+// Evaluates exactly five cards. Higher scores represent stronger hands.
+function evaluateFiveCards(cards) {
+    const ranks = cards.map(card => card.rank).sort((a, b) => b - a);
+    const flush = cards.every(card => card.suit === cards[0].suit);
+
+    const counts = new Map();
+
+    for (const rank of ranks) {
+        counts.set(rank, (counts.get(rank) || 0) + 1);
+    }
+
+    const groups = [...counts.entries()]
+        .map(([rank, count]) => ({ rank, count }))
+        .sort((a, b) => b.count - a.count || b.rank - a.rank);
+
+    const uniqueRanks = [...new Set(ranks)];
+    const straightRanks = [...uniqueRanks];
+
+    // Ace can also be used as a low card in A-2-3-4-5.
+    if (uniqueRanks.includes(14)) straightRanks.push(1);
+
+    let straightHigh = 0;
+
+    for (let i = 0; i <= straightRanks.length - 5; i++) {
+        if (straightRanks[i] - straightRanks[i + 4] === 4) {
+            straightHigh = straightRanks[i];
+            break;
+        }
+    }
+
+    let category;
+    let kickers;
+
+    if (flush && straightHigh) {
+        category = 8;
+        kickers = [straightHigh];
+    } else if (groups[0].count === 4) {
+        category = 7;
+        kickers = [groups[0].rank, groups[1].rank];
+    } else if (groups[0].count === 3 && groups[1].count >= 2) {
+        category = 6;
+        kickers = [groups[0].rank, groups[1].rank];
+    } else if (flush) {
+        category = 5;
+        kickers = ranks;
+    } else if (straightHigh) {
+        category = 4;
+        kickers = [straightHigh];
+    } else if (groups[0].count === 3) {
+        category = 3;
+        kickers = [
+            groups[0].rank,
+            ...groups.slice(1).map(group => group.rank)
+        ];
+    } else if (groups[0].count === 2 && groups[1].count === 2) {
+        category = 2;
+        kickers = [
+            groups[0].rank,
+            groups[1].rank,
+            groups[2].rank
+        ];
+    } else if (groups[0].count === 2) {
+        category = 1;
+        kickers = [
+            groups[0].rank,
+            ...groups.slice(1).map(group => group.rank)
+        ];
+    } else {
+        category = 0;
+        kickers = ranks;
+    }
+
+    // Encode the hand category and kickers into one comparable number.
+    let score = category * Math.pow(15, 5);
+
+    for (let i = 0; i < 5; i++) {
+        score += (kickers[i] || 0) * Math.pow(15, 4 - i);
+    }
+
+    return score;
+}
+
+// Finds the strongest five-card hand from seven cards.
+function evaluateBestHand(cards) {
+    let bestScore = -1;
+
+    for (let a = 0; a < cards.length - 4; a++) {
+        for (let b = a + 1; b < cards.length - 3; b++) {
+            for (let c = b + 1; c < cards.length - 2; c++) {
+                for (let d = c + 1; d < cards.length - 1; d++) {
+                    for (let e = d + 1; e < cards.length; e++) {
+                        const score = evaluateFiveCards([
+                            cards[a], cards[b], cards[c], cards[d], cards[e]
+                        ]);
+
+                        if (score > bestScore) bestScore = score;
+                    }
+                }
+            }
+        }
+    }
+
+    return bestScore;
+}
+
+function calculateShowdownEquities(showdownHuds, communityCards) {
+    const players = [];
+
+    // Associate each HUD with its player's name and hole cards.
+    for (const { opponent, hud } of showdownHuds) {
+        const nameElement = [...opponent.querySelectorAll("p")]
+            .find(p => [...p.classList].some(className =>
+                className.startsWith("name")
+            ));
+
+        const hasSelfClass = [...opponent.classList].some(className =>
+                                                          className.startsWith("self")
+                                                         );
+
+        const playerName = hasSelfClass?document.querySelector('script[playername]').getAttribute("playername"):nameElement?.textContent.trim();
+        const holeCardString = playersLastReveals.get(playerName);
+        const holeCards = parseHoleCards(holeCardString);
+
+        if (!playerName || holeCards.length !== 2) {
+            hud.textContent = "?";
+            console.warn(`[Equity] Missing hole cards for ${playerName || "unknown player"}`);
+            continue;
+        }
+
+        players.push({
+            name: playerName,
+            hud,
+            holeCards
+        });
+    }
+
+    if (players.length === 0) return;
+
+    const board = convertCommunityCards(communityCards);
+
+    if (board.length < 3 || board.length > 5) return;
+
+    // Build a deck excluding every known hole card and community card.
+    const deck = [];
+
+    for (const suit of ["s", "h", "d", "c"]) {
+        for (let rank = 2; rank <= 14; rank++) {
+            deck.push({ rank, suit });
+        }
+    }
+
+    const knownCards = [
+        ...board,
+        ...players.flatMap(player => player.holeCards)
+    ];
+
+    const knownKeys = knownCards.map(card => `${card.rank}${card.suit}`);
+
+    // Duplicate cards indicate invalid or inconsistent input.
+    if (new Set(knownKeys).size !== knownKeys.length) {
+        console.error("[Equity] Duplicate cards detected.");
+        players.forEach(player => player.hud.textContent = "?");
+        return;
+    }
+
+    const knownSet = new Set(knownKeys);
+
+    const remainingDeck = deck.filter(card =>
+        !knownSet.has(`${card.rank}${card.suit}`)
+    );
+
+    const cardsNeeded = 5 - board.length;
+
+    const equityTotals = new Array(players.length).fill(0);
+    let totalRunouts = 0;
+
+    function evaluateRunout(runout) {
+        const completedBoard = [...board, ...runout];
+
+        const scores = players.map(player =>
+            evaluateBestHand([...player.holeCards, ...completedBoard])
+        );
+
+        const bestScore = Math.max(...scores);
+        const winners = scores
+            .map((score, index) => score === bestScore ? index : -1)
+            .filter(index => index !== -1);
+
+        // Split the pot equally between tied winners.
+        const share = 1 / winners.length;
+
+        for (const winnerIndex of winners) {
+            equityTotals[winnerIndex] += share;
+        }
+
+        totalRunouts++;
+    }
+
+    function enumerateRunouts(startIndex, runout) {
+        if (runout.length === cardsNeeded) {
+            evaluateRunout(runout);
+            return;
+        }
+
+        for (
+            let i = startIndex;
+            i <= remainingDeck.length - (cardsNeeded - runout.length);
+            i++
+        ) {
+            runout.push(remainingDeck[i]);
+            enumerateRunouts(i + 1, runout);
+            runout.pop();
+        }
+    }
+
+    enumerateRunouts(0, []);
+
+    if (totalRunouts === 0) return;
+
+    players.forEach((player, index) => {
+        const percentage = equityTotals[index] / totalRunouts * 100;
+
+        player.hud.textContent = `${percentage.toFixed(1)}%`;
+    });
+
+    console.log(
+        `[Equity] Evaluated ${totalRunouts} possible runouts for ${players.length} players.`
+    );
+}
+function revealOverlayCard(li, card) {
+    const cardElement = li.querySelector('div[class*="flipped"]');
+
+    if (!cardElement) return false;
+
+    const frontCard = cardElement.querySelector('.front___af4he > div');
+
+    if (!frontCard) return false;
+
+    // Replace the face-down card classes with the appropriate card classes.
+    frontCard.className = `fourColors___k7eOu ${card.suit}-${card.rank}___${getCardSuffix(card.suit, card.rank)} cardSize___M_42O`;
+
+    frontCard.setAttribute('aria-hidden', 'false');
+    frontCard.setAttribute('role', 'img');
+    frontCard.setAttribute('aria-label', card.label);
+
+    // Remove the flipped class.
+    for (const className of [...cardElement.classList]) {
+        if (className.startsWith('flipped')) {
+            cardElement.classList.remove(className);
+        }
+    }
+
+    return true;
+}
+function evaluateSevenCards(cards) {
+    const rankCounts = new Array(15).fill(0);
+    const suitRanks = {
+        s: [],
+        h: [],
+        d: [],
+        c: []
+    };
+
+    for (const card of cards) {
+        rankCounts[card.rank]++;
+        suitRanks[card.suit].push(card.rank);
+    }
+
+    const straightHigh = ranks => {
+        const unique = [...new Set(ranks)].sort((a, b) => b - a);
+
+        if (unique.includes(14)) unique.push(1);
+
+        for (let i = 0; i <= unique.length - 5; i++) {
+            if (unique[i] - unique[i + 4] === 4) {
+                return unique[i];
+            }
+        }
+
+        return 0;
+    };
+
+    const encode = (category, kickers) => {
+        let score = category * Math.pow(15, 5);
+
+        for (let i = 0; i < 5; i++) {
+            score += (kickers[i] || 0) * Math.pow(15, 4 - i);
+        }
+
+        return score;
+    };
+
+    // Straight flush
+    for (const suit of ["s", "h", "d", "c"]) {
+        if (suitRanks[suit].length >= 5) {
+            const high = straightHigh(suitRanks[suit]);
+
+            if (high) return encode(8, [high]);
+        }
+    }
+
+    const quads = [];
+    const trips = [];
+    const pairs = [];
+    const singles = [];
+
+    for (let rank = 14; rank >= 2; rank--) {
+        if (rankCounts[rank] === 4) quads.push(rank);
+        else if (rankCounts[rank] === 3) trips.push(rank);
+        else if (rankCounts[rank] === 2) pairs.push(rank);
+        else if (rankCounts[rank] === 1) singles.push(rank);
+    }
+
+    // Four of a kind
+    if (quads.length) {
+        const kicker = Math.max(
+            ...cards.filter(card => card.rank !== quads[0]).map(card => card.rank)
+        );
+
+        return encode(7, [quads[0], kicker]);
+    }
+
+    // Full house
+    if (trips.length && (pairs.length || trips.length > 1)) {
+        const pairRank = Math.max(
+            pairs[0] || 0,
+            trips[1] || 0
+        );
+
+        return encode(6, [trips[0], pairRank]);
+    }
+
+    // Flush
+    for (const suit of ["s", "h", "d", "c"]) {
+        if (suitRanks[suit].length >= 5) {
+            const topFive = suitRanks[suit]
+                .sort((a, b) => b - a)
+                .slice(0, 5);
+
+            return encode(5, topFive);
+        }
+    }
+
+    // Straight
+    const straight = straightHigh(cards.map(card => card.rank));
+
+    if (straight) return encode(4, [straight]);
+
+    // Three of a kind
+    if (trips.length) {
+        const kickers = [
+            trips[0],
+            ...[...pairs, ...singles].sort((a, b) => b - a).slice(0, 2)
+        ];
+
+        return encode(3, kickers);
+    }
+
+    // Two pair
+    if (pairs.length >= 2) {
+        const kicker = Math.max(
+            ...[...trips, ...singles].filter(rank =>
+                rank !== pairs[0] && rank !== pairs[1]
+            )
+        );
+
+        return encode(2, [pairs[0], pairs[1], kicker]);
+    }
+
+    // One pair
+    if (pairs.length) {
+        const kickers = [
+            pairs[0],
+            ...[...trips, ...singles].sort((a, b) => b - a).slice(0, 3)
+        ];
+
+        return encode(1, kickers);
+    }
+
+    // High card
+    return encode(
+        0,
+        cards.map(card => card.rank).sort((a, b) => b - a).slice(0, 5)
+    );
+}
+
+function calculatePreflopEquitiesMonteCarlo(showdownHuds) {
+    const players = [];
+
+    for (const { opponent, hud } of showdownHuds) {
+        const nameElement = [...opponent.querySelectorAll("p")]
+        .find(p => [...p.classList].some(className =>
+                                         className.startsWith("name")
+                                        ));
+
+        const hasSelfClass = [...opponent.classList].some(className =>
+                                                          className.startsWith("self")
+                                                         );
+
+        const playerName = hasSelfClass
+        ? document.querySelector('script[playername]').getAttribute("playername")
+        : nameElement?.textContent.trim();
+
+        const holeCardString = playersLastReveals.get(playerName);
+        const holeCards = parseHoleCards(holeCardString);
+
+       console.log(`[Preflop] ${playerName}: ${holeCardString} (${holeCards.length} cards)`);
+
+        if (!playerName || holeCards.length !== 2) {
+            hud.textContent = "?";
+            console.warn(`[Preflop] Missing cards for ${playerName || "unknown player"}`);
+            continue;
+        }
+
+        players.push({
+            name: playerName,
+            hud,
+            holeCards
+        });
+    }
+
+    if (players.length < 2) {
+        console.warn("[Preflop] Need at least two players.");
+        return;
+    }
+
+    // Build the deck, excluding all known hole cards.
+    const deck = [];
+
+    for (const suit of ["s", "h", "d", "c"]) {
+        for (let rank = 2; rank <= 14; rank++) {
+            deck.push({ rank, suit });
+        }
+    }
+
+    const knownCards = players.flatMap(player => player.holeCards);
+    const knownKeys = knownCards.map(card => `${card.rank}${card.suit}`);
+    const cardOwners = new Map();
+
+
+    if (new Set(knownKeys).size !== knownKeys.length) {
+        console.error("[Preflop] Duplicate hole cards detected.");
+        players.forEach(player => player.hud.textContent = "?");
+        return;
+    }
+
+    const knownSet = new Set(knownKeys);
+    const remainingDeck = deck.filter(card =>
+        !knownSet.has(`${card.rank}${card.suit}`)
+    );
+
+    const equityTotals = new Array(players.length).fill(0);
+
+    const MAX_SIMULATIONS = 100000;
+    const TIME_LIMIT = 2000;
+    const BATCH_SIZE = 1000;
+
+    let simulations = 0;
+    const startTime = performance.now();
+
+    // Prevent stale calculations from overwriting a newer hand.
+    const calculationId = Symbol("preflop");
+    calculatePreflopEquitiesMonteCarlo.currentId = calculationId;
+
+    players.forEach(player => {
+        player.hud.textContent = "...";
+    });
+
+    function runBatch() {
+        const batchStart = performance.now();
+
+        while (
+            simulations < MAX_SIMULATIONS &&
+            performance.now() - startTime < TIME_LIMIT &&
+            performance.now() - batchStart < 50
+        ) {
+            const swaps = [];
+            const board = [];
+
+            // Draw five unique random cards without rebuilding the deck.
+            for (let i = 0; i < 5; i++) {
+                const j = i + Math.floor(
+                    Math.random() * (remainingDeck.length - i)
+                );
+
+                [remainingDeck[i], remainingDeck[j]] =
+                    [remainingDeck[j], remainingDeck[i]];
+
+                swaps.push(j);
+                board.push(remainingDeck[i]);
+            }
+
+            const scores = players.map(player =>
+                evaluateSevenCards([...player.holeCards, ...board])
+            );
+            if (scores.some(score => typeof score !== "number" || !Number.isFinite(score))) {
+                console.error("[Preflop] Invalid hand evaluation:", scores);
+                players.forEach(player => player.hud.textContent = "?");
+                return;
+            }
+            const bestScore = Math.max(...scores);
+
+            const winners = scores
+                .map((score, index) => score === bestScore ? index : -1)
+                .filter(index => index !== -1);
+
+            const share = 1 / winners.length;
+
+            for (const winner of winners) {
+                equityTotals[winner] += share;
+            }
+
+            simulations++;
+
+            // Restore the deck to its original order.
+            for (let i = 4; i >= 0; i--) {
+                const j = swaps[i];
+
+                [remainingDeck[i], remainingDeck[j]] =
+                    [remainingDeck[j], remainingDeck[i]];
+            }
+        }
+
+        if (calculatePreflopEquitiesMonteCarlo.currentId !== calculationId) {
+            return;
+        }
+
+        if (
+            simulations < MAX_SIMULATIONS &&
+            performance.now() - startTime < TIME_LIMIT
+        ) {
+            setTimeout(runBatch, 0);
+            return;
+        }
+
+        players.forEach((player, index) => {
+            const percentage = equityTotals[index] / simulations * 100;
+            player.hud.textContent = `${percentage.toFixed(1)}%`;
+        });
+
+        console.log(
+            `[Preflop] ${simulations.toLocaleString()} simulations completed in ` +
+            `${((performance.now() - startTime) / 1000).toFixed(2)} seconds.`
+        );
+    }
+
+    runBatch();
+}Object.assign(logImageOverlay.style, {
+    position: "fixed",
+    pointerEvents: "none",
+    margin: "0",
+    display: "block",
+    zIndex: "2147483648"
+});
+
+const updateLogImagePosition = () => {
+    if (!showdown || !logImageOverlay) return;
+
+    const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
+
+    if (!logsPositioner) return;
+
+    const rect = logsPositioner.getBoundingClientRect();
+
+    Object.assign(logImageOverlay.style, {
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`
+    });
+};
+
+window.addEventListener("scroll", updateLogImagePosition, true);
+window.addEventListener("resize", updateLogImagePosition);
+function removeCommunityCardsOverlay() {
+    const overlay = document.getElementById('modified-community-cards');
+
+    if (!overlay) return;
+
+    const wrapper = overlay.parentElement;
+    const original = wrapper.querySelector('.communityCards___x5rxA');
+
+    overlay.remove();
+
+    if (original) {
+        original.style.opacity = '';
+        original.style.pointerEvents = '';
+        original.style.gridArea = '';
+    }
+
+    // Restore the original element to its original parent.
+    wrapper.parentElement.insertBefore(original, wrapper);
+    wrapper.remove();
+}
+    var overlayTable=null;
+    const updateOverlayPosition = () => {
+
+        if (!overlayTable) return;
+
+        const table = document.querySelector('div[class^="table___"]');
+
+        if (!table.isConnected || !overlayTable.isConnected) return;
+
+        const rect = table.getBoundingClientRect();
+
+        overlayTable.style.left = `${rect.left}px`;
+        overlayTable.style.top = `${rect.top}px`;
+    };
+
+    window.addEventListener("scroll", updateOverlayPosition, true);
+    window.addEventListener("resize", updateOverlayPosition);
+    const handleMessage = (message) => {
+        const isFake = isLogFake(currentGameLog);
+        console.log("handling: "+message+ "("+(isFake?"fake":"real")+")");
+
+        // 1. New Hand Initialization & Street Detection
+        if (message.startsWith("Game") && message.endsWith("started")) {
+            playersInHand=[];
+            console.log("Players in hand reset");
+            updateOpponentsUI();
+            currentGameLog = logPrefix;
+            currentBetLevel = 1;
+            isPostFlop = false; // Reset street at start of hand
+            communityCards="";
+            savePlayerData();
+            hasActed=false;
+            positionNo=null;
+            playerIsPreflopAggressor=false;
+            hero.hasActedThisHand = false;
+            hero.hasVPIPedThisHand = false;
+            hero.hasRaisedThisHand = false;
+            hero.hasActedThisStreet = false;
+            currentStreet="preflop";
+            Object.values(playerRegistry).forEach((player) => {
+                player.hasActed = false;
+                player.posted = false;
+                player.positionNo = null;
+                player.hasActedThisStreet=false;
+                player.isPreflopAggressor=false;
+                player.missedFlopCB=false;
+                player.hasFolded=false;
+            });
+            updateOpponentsUI();
+            return;
+        }
+        if (message.includes("called") || message.includes("raised") || message.includes("checked")) {
+            const playerName = message.trim().split(/\s+/)[0];
+            if (!playersInHand.includes(playerName)) {
+                playersInHand.push(playerName);
+                console.log("Pushed into hand: "+playerName)
+            }
+        }
+        else if (message.includes("folded")) {
+            const playerName = message.trim().split(/\s+/)[0];
+            if (playersInHand.includes(playerName)) {
+                playersInHand.splice(playersInHand.indexOf(playerName), 1);
+                console.log("Removed from hand: "+playerName);
+            }
+        }
+        let wordOne=message.split(" ")[0];
+        let innermsg=message.slice(wordOne.length);
+        if (!isPostFlop) {
+            if (innermsg.includes("bet") || innermsg.includes("raised")) {
+                hasActed = true;
+                playerIsPreflopAggressor=wordOne==playerName;
+                Object.values(playerRegistry).forEach((player) => {
+                    if (player.name==wordOne) {
+                        player.isPreflopAggressor=true;
+                    }
+                    else if(player.isPreflopAggressor) {
+                          player.isPreflopAggressor=false;
+                    }
+                });
+            }
+        }
+
+        if (message.includes(" reveals ")) {
+            playersRevealed.push(message.trim().split(/\s+/)[0]);
+            const match = message.match(/^(.+?) reveals \[([^\]]+)\]/);
+            if (match) {
+                const playerName = match[1].trim();
+                const revealedCards = match[2].split(",").map(card => card.trim());
+
+                const cardCodes = {
+                    "♠": "s",
+                    "♥": "h",
+                    "♦": "d",
+                    "♣": "c"
+                };
+
+                const cards = revealedCards.map(card => {
+                    const cardMatch = card.match(/^(10|[2-9JQKA])([♠♥♦♣])$/);
+                    if (!cardMatch) return "";
+
+                    return cardMatch[1] + cardCodes[cardMatch[2]];
+                }).join("");
+
+                if (cards) {
+                    playersLastReveals.set(playerName, cards);
+                    console.log(`[Showdown] ${playerName} revealed: ${cards}`);
+                }
+            }
+        }
+        else if (message.includes(" BB with [")) {
+            playersRevealed.push(message.trim().split(/\s+/)[0]);
+
+            // Parse winner's card reveal first
+
+            const match = message.match(/^\*?(.+?)\*?\s+won\s+.+?\s+with\s+\[([^\]]+)\]/);
+            if (match) {
+                const playerName = match[1].trim();
+                const revealedCards = match[2].split(",").map(card => card.trim());
+
+                const cardCodes = {
+                    "♠": "s",
+                    "♥": "h",
+                    "♦": "d",
+                    "♣": "c"
+                };
+
+                const cards = revealedCards.map(card => {
+                    const cardMatch = card.match(/^(10|[2-9JQKA])([♠♥♦♣])$/);
+                    if (!cardMatch) return "";
+
+                    return cardMatch[1] + cardCodes[cardMatch[2]];
+                }).join("");
+
+                if (cards && revealedCards.length === 2) {
+                    playersLastReveals.set(playerName, cards);
+                    console.log(`[Showdown] ${playerName} revealed: ${cards}`);
+                }
+            }
+
+            allPlayersRevealed=playersInHand.length === playersRevealed.length;
+            console.log("Showdown Check: players revealed vs playersInhand: "+playersRevealed.length+","+playersInHand.length+", showdown:"+showdown+", all players revealed: "+allPlayersRevealed+" <-------------------------");
+            console.log("revealed: "+playersRevealed);
+            console.log("in hand: "+playersInHand);
+            if (showdown&&allPlayersRevealed) {
+
+                // Run showdown
+
+                const communityCardsWrapper = document.querySelector('[class*="communityCards"]');
+
+                const cards = communityCardsWrapper.querySelectorAll('li');
+                const overlayCards = showdownOverlay.querySelectorAll('li');
+
+                const communityCards = parseCommunityCards(message);
+
+                const flippedCount = [...overlayCards].filter(card =>
+                                                              card.querySelector('div[class*="flipped"]')
+                                                             ).length;
+
+                let iterations = 0;
+
+                console.log('Parsed community cards:', communityCards);
+                console.log('Flipped cards:', flippedCount);
+
+                if (betterShowdowns) {
+
+                    showdownHuds = createShowdownHuds();
+                    const revealedCount = overlayCards.length - flippedCount;
+
+                    if (revealedCount === 0) {
+                        calculatePreflopEquitiesMonteCarlo(showdownHuds);
+                    }
+
+                    const timer = setInterval(() => {
+
+                        const flippedCards = [...overlayCards]
+                        .map((card, index) => ({ card, index }))
+                        .filter(({ card }) =>
+                                card.querySelector('div[class*="flipped"]')
+                               );
+
+                        if (flippedCards.length === 0 || iterations >= flippedCount) {
+                            clearInterval(timer);
+                            showdownHuds.forEach(({ hud }) => hud.remove());
+                            showdownHuds = [];
+                            return;
+                        }
+
+                        // Reveal the entire flop simultaneously.
+                        const firstIndex = flippedCards[0].index;
+
+                        const batch = firstIndex < 3
+                        ? flippedCards.filter(({ index }) => index < 3)
+                        : [flippedCards[0]];
+
+                        for (const { card: overlayCard, index } of batch) {
+
+                            const card = communityCards[index];
+
+                            if (card && revealOverlayCard(overlayCard, card)) {
+                                iterations++;
+                                console.log(`Revealed ${card.label} (${iterations}/${flippedCount})`);
+                            } else {
+                                console.error(`Failed to reveal community card at position ${index + 1}`);
+                                clearInterval(timer);
+                                showdownHuds.forEach(({ hud }) => hud.remove());
+                                showdownHuds = [];
+                                return;
+                            }
+                        }
+
+                        // Update every player's equity after this street is revealed.
+                        calculateShowdownEquities(
+                            showdownHuds,
+                            communityCards.slice(0, iterations)
+                        );
+
+                        if (iterations >= flippedCount) {
+                            setTimeout(() => {
+                                // Showdown exited
+                                console.log("Exiting showdown ended");
+
+                                const table = document.querySelector('div[class^="table___"]');
+                                const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
+
+                                if (logsPositioner) {
+                                    logsPositioner.style.opacity = "1";
+                                }
+
+                                updateOpponentsUI();
+
+                                showdownHuds.forEach(({ hud }) => hud.remove());
+                                showdownHuds = [];
+
+                                overlayTable.remove();
+                                overlayTable = null;
+
+                                showdownOverlay.remove();
+                                showdownOverlay = null;
+
+                                if (logImageOverlay) {
+                                    logImageOverlay.remove();
+                                    logImageOverlay = null;
+                                }
+
+                                table.style.visibility = "visible";
+
+                                window.removeEventListener("scroll", updateLogImagePosition, true);
+                                window.removeEventListener("resize", updateLogImagePosition);
+                                showdownGraphicScrollCheckNeeded=true;
+
+                                showdown = false;
+                                clearInterval(timer);
+                            }, 2000);
+                        }
+
+                    }, 1900);
+                }
+            }
+        }
+        // Detect if we have moved past pre-flop (Log usually says "Flop:", "Turn:", or "River:")
+        else if ((message.includes("flop:") || message.includes("turn:") || message.includes("river:")) && !isFake) {
+                console.log("Entered new street");
+            playersRevealed=[];
+            if (streetCounter != 0 && !showdown) {
+                // Entered showdown
+                console.log("Entered showdown");
+
+                if (betterShowdowns) {
+                    const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
+                    const table = document.querySelector('div[class^="table___"]');
+                    if (showdownGraphicScrollCheckNeeded) {
+                        document.body.appendChild(logImageOverlay);
+                        updateLogImagePosition();
+                        showdownGraphicScrollCheckNeeded=false;
+                    }
+                    console.log("Began better showdown");
+
+                    if (logsPositioner) {
+                        logsPositioner.style.opacity = "0";
+                    }
+
+                    document.querySelectorAll('[id^="assist-label-"]').forEach(el => el.remove());
+
+
+                    if (table) {
+                        const rect = table.getBoundingClientRect();
+
+                        overlayTable = table.cloneNode(true);
+
+                        Object.assign(overlayTable.style, {
+                            position: "fixed",
+                            left: `${rect.left}px`,
+                            top: `${rect.top}px`,
+                            width: `${rect.width}px`,
+                            height: `${rect.height}px`,
+                            zIndex: "2147483647",
+                            pointerEvents: "none",
+                            margin: "0",
+                            visibility: "visible"
+                        });
+
+                        table.parentElement.appendChild(overlayTable);
+
+                        // Replace the game log's visual with a random image.
+                        const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
+
+                        if (logsPositioner && logImages.length > 0) {
+                            const logRect = logsPositioner.getBoundingClientRect();
+
+                            const randomIndex = Math.floor(Math.random() * logImages.length);
+
+                            logImageOverlay = document.createElement("img");
+                            logImageOverlay.src = `data:image/png;base64,${logImages[randomIndex]}`;
+
+                            Object.assign(logImageOverlay.style, {
+                                position: "fixed",
+                                left: `${logRect.left}px`,
+                                top: `${logRect.top}px`,
+                                width: `${logRect.width}px`,
+                                height: `${logRect.height}px`,
+                                zIndex: "2147483648",
+                                pointerEvents: "none",
+                                margin: "0",
+                                display: "block"
+                            });
+
+                            document.body.appendChild(logImageOverlay);
+                        }
+
+                        showdownOverlay = createCommunityCardsOverlay();
+
+                        table.style.visibility = "hidden";
+                    }
+                }
+                console.log("About to activate showdown:", {
+                    logImagesDefined: typeof logImages !== "undefined",
+                    logImagesLength: typeof logImages !== "undefined" ? logImages.length : "undefined",
+                    overlayCreated: !!overlayTable,
+                    imageCreated: !!logImageOverlay
+                });
+
+                showdown = true;
+            }
+            ++streetCounter;
+            isPostFlop = true;
+            if (message.includes("flop:") && !isFake) currentStreet = "flop";
+            if (message.includes("turn:") && !isFake) currentStreet = "turn";
+            if (message.includes("river:") && !isFake) currentStreet = "river";
+            currentBetLevel = 1; // Reset bet level for the new street
+            Object.values(playerRegistry).forEach((player)=>{
+               player.hasActedThisStreet=false;
+            });
+            hero.hasActedThisStreet = false;
+            populateCommunityCards(message)
+        }
+        else streetCounter=0;
+        if (message.startsWith(playerName)) {
+            if (!hasActed && !isFake) {
+
+                if (innermsg.includes("posted")) {
+                    if (message.includes("big")) positionNo = 0;
+                    else positionNo = 1;
+                }
+                else if (message.endsWith("folded")) {
+                    hasActed = true;
+                }
+                else if (message.endsWith("checked")) {
+                    hasActed = true;
+                }
+                else if (innermsg.includes("bet") || innermsg.includes("called") || innermsg.includes("raised")) {
+                    hasActed = true;
+                }
+
+                // Automatic Position Assignment
+                if (positionNo == null) {
+                    var max = 2;
+                    Object.values(playerRegistry).forEach((p0) => {
+                        if (p0.positionNo != null && p0.positionNo >= max) {
+                            max = p0.positionNo + 1;
+                        }
+                    });
+                    positionNo = max;
+                    updateOpponentsUI();
+                }
+            }
+            // === HERO STATS (SAFE INSERT) ===
+            if (!isFake) {
+
+                // Count hand once
+                if (!hero.hasActedThisHand &&
+                    (innermsg.includes("posted") ||
+                     message.endsWith("folded") ||
+                     message.endsWith("checked") ||
+                     innermsg.includes("bet") ||
+                     innermsg.includes("called") ||
+                     innermsg.includes("raised"))) {
+
+                    hero.totalHandsPlayed++;
+                    hero.hasActedThisHand = true;
+                }
+
+                // VPIP (preflop only)
+                if (!isPostFlop &&
+                    !hero.hasVPIPedThisHand &&
+                    (innermsg.includes("bet") ||
+                     innermsg.includes("called") ||
+                     innermsg.includes("raised"))) {
+
+                    hero.handsVPIPed++;
+                    hero.hasVPIPedThisHand = true;
+                }
+
+                // PFR
+                if (!isPostFlop &&
+                    innermsg.includes("raised") &&
+                    !hero.hasRaisedThisHand) {
+
+                    hero.handsRaisedPreFlop++;
+                    hero.hasRaisedThisHand = true;
+
+                    if (currentBetLevel === 2) {
+                        hero.threeBetSuccesses++;
+                    }
+                }
+
+                // AF tracking
+                if (innermsg.includes("bet") || innermsg.includes("raised")) {
+                    hero.totalBetsAndRaises++;
+                } else if (innermsg.includes("called")) {
+                    hero.totalCalls++;
+                }
+
+                // C-BET FLOP
+                if (currentStreet === "flop") {
+                    if (!hero.hasActedThisStreet) {
+                        hero.cBetFlopOpp++;
+                        hero.hasActedThisStreet = true;
+                    }
+                    if (innermsg.includes("bet") || innermsg.includes("raise")) {
+                        hero.cBetFlopDone++;
+                    }
+                }
+
+                // C-BET TURN
+                if (currentStreet === "turn") {
+                    if (!hero.hasActedThisStreet) {
+                        hero.cBetTurnOpp++;
+                        hero.hasActedThisStreet = true;
+                    }
+                    if (innermsg.includes("bet") || innermsg.includes("raise")) {
+                        hero.cBetTurnDone++;
+                    }
+                }
+
+                // C-BET RIVER
+                if (currentStreet === "river") {
+                    if (!hero.hasActedThisStreet) {
+                        hero.cBetRiverOpp++;
+                        hero.hasActedThisStreet = true;
+                    }
+                    if (innermsg.includes("bet") || innermsg.includes("raise")) {
+                        hero.cBetRiverDone++;
+                    }
+                }
+            }
+        }
+
+        // 2. Process Player Actions
+        Object.values(playerRegistry).forEach((player) => {
+            if (message.startsWith(player.name)) {
+                // --- AF TRACKING (All Streets) ---
+                if (!isFake) {
+                    if (message.includes("bet") || message.includes("raised")) {
+                        player.totalBetsAndRaises++;
+                    } else if (message.includes("called")) {
+                        player.totalCalls++;
+                    }
+                }
+
+                // --- PFR & 3-BET LOGIC (Pre-Flop Only) ---
+                if (innermsg.includes("raised") && !isFake && !isPostFlop) {
+                    player.handsRaisedPreFlop++; // Increment PFR
+
+                    if (currentBetLevel === 2) {
+                        player.threeBetSuccesses++;
+                    }
+                    currentBetLevel++;
+                }
+                if (innermsg.includes("folded")) {
+                    player.hasFolded=true;
+                    if (player.facingCbet) {
+                        if (currentStreet === "flop") player.foldToCbetFlopSuccess++;
+                        if (currentStreet === "turn") player.foldToCbetTurnSuccess++;
+                        player.facingCbet = false; // Reset so they don't get double counted
+                    }
+                }
+                const msg = innermsg.toLowerCase();
+
+                // --- FLOP LOGIC ---
+                if (currentStreet === "flop" && !isFake && player.isPreflopAggressor) {
+                    // 1. Every time the Aggressor reaches the flop, it's a Flop C-Bet Opportunity
+                    // Note: We only increment this ONCE per street (check if they've acted yet)
+                    if (!player.hasActedThisStreet) {
+                        player.cBetFlopOpp++;
+                        player.hasActedThisStreet = true;
+                    }
+
+                    if (msg.includes("bet") || msg.includes("raise")) {
+                        player.cBetFlopDone++;
+                        player.totalCBets++;
+                        player.didFlopCB = true;
+                        player.missedFlopCB = false;
+                        // --- FIX: Tell everyone else they are now facing a C-Bet ---
+                        Object.values(playerRegistry).forEach((otherPlayer) => {
+                            if (otherPlayer.name !== player.name && !otherPlayer.hasActedThisStreet) {
+                                otherPlayer.facingCbet = true;
+                                otherPlayer.foldToCbetFlopOpp++; // Increment the Opportunity
+                            }
+                        });
+
+                        console.log(`Stat Update: ${player.name} C-Bet Flop (${player.cBetFlopDone}/${player.cBetFlopOpp})`);
+                    }
+                    else if (msg.includes("check")) {
+                        player.missedFlopCB = true;
+                        player.didFlopCB = false;
+                        console.log(`Stat Update: ${player.name} Missed Flop C-Bet`);
+                    }
+                }
+
+                // --- TURN LOGIC ---
+                if (currentStreet === "turn" && !isFake && player.isPreflopAggressor) {
+                    // 2. Increment Turn Opportunity
+                    if (!player.hasActedThisStreet) {
+                        player.cBetTurnOpp++;
+                        player.hasActedThisStreet = true;
+                    }
+
+                    if (msg.includes("bet") || msg.includes("raise")) {
+                        // Update the 'Done' counter
+                        player.cBetTurnDone++;
+                        player.totalCBets++;
+                        player.didTurnCB=true;
+                        // --- FIX: Tell everyone else they are now facing a Second Barrel ---
+                        Object.values(playerRegistry).forEach((otherPlayer) => {
+                            if (otherPlayer.name !== player.name && !otherPlayer.hasActedThisStreet) {
+                                otherPlayer.facingCbet = true;
+                                otherPlayer.foldToCbetTurnOpp++; // Increment the Opportunity
+                            }
+                        });
+                        // Logic for specific Turn types
+                        if (player.didFlopCB) {
+                            console.log(`${player.name} Double Barreled!`);
+                        } else if (player.missedFlopCB) {
+                            console.log(`${player.name} made a Delayed C-Bet!`);
+                        }
+                    }
+                    else if (msg.includes("check")) {
+                        console.log(`${player.name} Checked the Turn (Opportunity counted, Done NOT incremented)`);
+                    }
+                }
+                // --- RIVER LOGIC ---
+                if (currentStreet === "river" && !isFake && player.isPreflopAggressor) {
+
+                    // 1. Triple Barrel Opportunity only exists if they bet Flop AND Turn
+                    if (player.didFlopCB && player.didTurnCB) {
+                        if (!player.hasActedThisStreet) {
+                            player.cBetRiverOpp++;
+                            player.hasActedThisStreet = true;
+                        }
+
+                        if (msg.includes("bet") || msg.includes("raise")) {
+                            player.cBetRiverDone++;
+                            player.totalCBets++;
+                            console.log(`${player.name} TRIPLE BARRELED!`);
+                        }
+                    }
+                }
+                // Standard Action Processing
+                if (!player.hasActed && !isFake) {
+
+                    if (currentBetLevel === 2 && !message.includes("posted") && !isPostFlop) {
+                        player.threeBetOpportunities++;
+                    }
+
+
+
+                    if (message.includes("posted")) {
+                        if (message.includes("big")) player.positionNo = 0;
+                        else player.positionNo = 1;
+                        player.posted = true;
+                        player.totalHandsPlayed++;
+                    }
+                    else if (message.endsWith("folded")) {
+                        if (!player.posted) player.totalHandsPlayed++;
+                        player.hasActed = true;
+                    }
+                    else if (message.endsWith("checked")) {
+                        player.hasActed = true;
+                    }
+                    else if (message.includes("bet") || message.includes("called") || message.includes("raised")) {
+                        if (!player.posted) player.totalHandsPlayed++;
+                        player.handsVPIPed++;
+                        console.log(player.name +" VPIPED 666");
+                        player.hasActed = true;
+                    }
+
+                    // Automatic Position Assignment
+                    if (player.hasActed == true && player.positionNo == null) {
+                        var max = (positionNo==null)?2:positionNo;
+                        Object.values(playerRegistry).forEach((p0) => {
+                            if (p0.positionNo != null && p0.positionNo >= max) {
+                                max = p0.positionNo + 1;
+                            }
+                        });
+                        player.positionNo = max;
+                        updateOpponentsUI();
+                    }
+                }
+            }
+        });
+
+        currentGameLog += message + "\n";
+    };
+    const startMessageTracker = () => {
+        //seemingly outdated: const messageBox = document.querySelector('[class*="messagesWrap"]');
+        const messageBox = document.querySelector('[class*="messagesList"]');
+        if (!messageBox) {
+            console.error("[!] (Poker Enhanced) TOTAL FAILURE: Messages List Box Not Detected!");
+            return;
+        }
+        const observer = new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+                // We only care about new nodes being added
+                mutation.addedNodes.forEach((node) => {
+                    // 1. Ensure it's an element node (nodeType 1) to avoid text-node errors
+                    if (node.nodeType !== 1) return;
+
+                    let fullMessageString = "";
+
+                    // 2. Convert children to an array and slice starting from index 1 (skips the first child)
+                    const childrenToProcess = Array.from(node.childNodes).slice(1);
+
+                    // 3. Loop through the remaining nodes
+                    childrenToProcess.forEach((child) => {
+                        // .innerText or .textContent grabs all text within this child and its own descendants
+                        // We use || "" to handle any potential null cases
+                        fullMessageString += (child.innerText || child.textContent || "").trim() + " ";
+                    });
+
+                    // Clean up extra spaces
+                    fullMessageString = fullMessageString.trim();
+
+                    // Now you can handle your string
+                    if (fullMessageString.length > 0) {
+                        handleMessage(fullMessageString);
+                    }
+                });
+            }
+        });
+
+        observer.observe(messageBox, { childList: true });
+    };
+
+    const loadUI = () => {
+
+        // Load existing opponent data
+        const savedData = GM_getValue("poker_database");
+        if (savedData) {
+            const parsed = JSON.parse(savedData);
+            for (const id in parsed) {
+                // Create a NEW class instance first
+                const restoredPlayer = new PokerPlayer(id, parsed[id].name);
+                // THEN copy the saved data onto it
+                Object.assign(restoredPlayer, parsed[id]);
+                restoredPlayer.stackSize="0.0BB";
+                restoredPlayer.hasFolded=true;
+                // Now it has both the data AND the functions
+                playerRegistry[id] = restoredPlayer;
+            }
+        }
+
+        // Look for the game wrapper
+        const el = document.querySelector('[class*="holdemWrapper"]');
+        if (!el) return; // Exit if the game isn't on screen yet
+
+        holdemWrapper = el;
+        installBetPresetObserver();
+
+        // Create the container if it doesn't exist
+        if (!document.getElementById('poker-assist-container')) {
+            assistDiv = document.createElement('div');
+            assistDiv.id = 'poker-assist-container';
+
+            Object.assign(assistDiv.style, {
+                border: '2px solid #ff0000',
+                backgroundColor: '#111',
+                color: '#fff',
+                padding: '10px',
+                marginTop: '10px',
+                borderRadius: '5px',
+                fontFamily: 'Arial, sans-serif',
+                minHeight: '50px'
+            });
+
+            holdemWrapper.parentNode.insertBefore(assistDiv, holdemWrapper.nextSibling);
+        }
+        const scriptElement = document.querySelector('script[playername]');
+        if (scriptElement) {
+            playerName = scriptElement.getAttribute('playername');
+        }
+
+        var panelFlexContainer=holdemWrapper.querySelector('[class*="panel"]');
+
+        if (panelFlexContainer && !document.getElementById('poker-rng-box')) {
+            const masterWrapper = document.createElement('div');
+            masterWrapper.id = 'poker-master-container';
+
+            const style = document.createElement('style');
+            style.textContent = `
+        #poker-master-container {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            width: auto !important; /* Prevent stretching outside the poker area */
+            background: transparent !important;
+        }
+
+        [class*="panel"] {
+            flex-grow: 1;
+        }
+
+        #poker-rng-box {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            /* Visuals */
+            background: #000 !important;
+            border: 2px solid #ff0000 !important; /* Thicker border for larger box */
+            box-sizing: border-box;
+
+            /* 4x Larger Size */
+            height: 60px !important;
+            width: 60px !important;
+            margin-left: 10px;
+
+            cursor: pointer;
+            user-select: none;
+            flex-shrink: 0;
+            border-radius: 4px;
+            z-index: 9999;
+        }
+
+        #rng-result {
+            color: #fff;
+            font-weight: bold;
+            font-size: 24px; /* Larger text for larger box */
+            font-family: 'Segoe UI', Arial, sans-serif;
+            line-height: 1;
+        }
+
+        #rng-minitext {
+            color: #ff0000;
+            font-size: 10px;
+            text-transform: uppercase;
+            margin-top: 2px;
+            font-weight: bold;
+        }
+    `;
+            document.head.appendChild(style);
+
+            const rngBox = document.createElement('div');
+            rngBox.id = 'poker-rng-box';
+            rngBox.innerHTML = `
+        <div id="rng-result">--</div>
+        <div id="rng-minitext">RNG</div>
+    `;
+
+            // Append Logic
+            panelFlexContainer.parentNode.insertBefore(masterWrapper, panelFlexContainer);
+            masterWrapper.appendChild(panelFlexContainer);
+            masterWrapper.appendChild(rngBox);
+
+            // Roll Logic (0-100)
+            rngBox.onclick = () => {
+                const result = Math.floor(Math.random() * 101);
+                document.getElementById('rng-result').textContent = result;
+
+                // Flash effect
+                rngBox.style.backgroundColor = '#440000';
+                setTimeout(() => { rngBox.style.backgroundColor = '#000'; }, 100);
+            };
+        }
+
+        updateUI();
+        startMessageTracker();
+        const statusWrapper = document.querySelector('[class*="statusWrapper"]'),messagesWrap=document.querySelector('[class*="messagesWrap"]');
+
+        if (statusWrapper) {
+            currentAdvice="...";
+            const observer = new MutationObserver(() => {
+                // 1. Check for exactly one child div whose class starts with "status"
+                const children = Array.from(statusWrapper.children);
+                const statusDiv = children.find(el => el.tagName === 'DIV' && el.className.startsWith('status'));
+
+                // Ensure it's the only element and it exists
+                if (children.length === 1 && statusDiv) {
+                    const subChildren = statusDiv.children;
+
+                    // 2. Check if this div has exactly two elements
+                    if (subChildren.length === 2) {
+                        const icon = subChildren[0];
+                        const span = subChildren[1];
+
+                        // 3. Validate the <i> with "thinkingIcon" and the <span> text
+                        const hasIcon = icon.tagName === 'I' && icon.className.startsWith('thinkingIcon');
+                        const hasText = span.tagName === 'SPAN' && span.innerText.includes("Your turn...");
+
+                        if (hasIcon && hasText) {
+
+                            updateUI(true);
+                            // 2. SLEEP for 500ms to let the site finish dealing/animating
+                            setTimeout(() => {
+                                // 3. NOW update the GLOBAL variables with the new DOM state
+                                const playerWrapper = document.querySelector('[class*="playerMeGateway"]');
+                                if (playerWrapper) {
+                                    const stackWrapper = playerWrapper.querySelector('[class*="pot"]');
+                                    const handWrapper = playerWrapper.querySelector('[class*="hand"]');
+
+                                    // UPDATE YOUR GLOBALS HERE
+                                    if (stackWrapper) playerStack = stackWrapper.innerText;
+                                    if (handWrapper) playerCards = parseHand(handWrapper);
+                                }
+                            }, 250); // This 500ms gap is the "Sync"
+                        } else {
+                            updateUI();
+                        }
+                    }
+                }
+            });
+            // Start observing the messageBox for changes to its child elements
+            observer.observe(statusWrapper, { childList: true, subtree: true });
+        } else {
+            console.error("Could not find the statusWrapper element.");
+        }
+    };
+
+    function getPreflopHandName(hand) {
+        if (!hand || hand.length !== 4) return "Unknown";
+
+        const rank1 = hand[0].toUpperCase();
+        const rank2 = hand[2].toUpperCase();
+
+        // Pocket pairs and their common nicknames
+        if (rank1 === rank2) {
+            const nicknames = {
+                A: "Bullets",
+                K: "Cowboys",
+                Q: "Ladies",
+                J: "Fishhooks",
+                T: "Dimes",
+                9: "Puppy Paws",
+                8: "Snowmen",
+                7: "Walking Sticks",
+                6: "Route 66",
+                5: "Speed Limit",
+                4: "Sailboats",
+                3: "Crabs",
+                2: "Ducks"
+            };
+
+            return nicknames[rank1] || `Pocket ${rank1}s`;
+        }
+
+        const rankNames = {
+            A: "Ace",
+            K: "King",
+            Q: "Queen",
+            J: "Jack",
+            T: "Ten",
+            9: "Nine",
+            8: "Eight",
+            7: "Seven",
+            6: "Six",
+            5: "Five",
+            4: "Four",
+            3: "Three",
+            2: "Two"
+        };
+
+        const suited = hand[1].toLowerCase() === hand[3].toLowerCase();
+
+        return `${rankNames[rank1]}-${rankNames[rank2]}${suited ? " Suited" : " Offsuit"}`;
+    }
+    setTimeout(() => {
+        loadUI();
+    }, 3900);
+
+})();
