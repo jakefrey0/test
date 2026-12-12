@@ -850,12 +850,14 @@ let showdownHuds = [];
     function createShowdownHuds() {
         const opponents = holdemWrapper.querySelectorAll('[id*="player-"]');
         const newShowdownHuds = [];
+        sdLog("createShowdownHuds: elements matching [id*=\"player-\"]", [...opponents].map(o => ({ id: o.id, className: String(o.className) })));
 
         opponents.forEach(opponent => {
             const isActive = [...opponent.classList].some(className =>
                                                           className.startsWith("default") || className.startsWith("active")
                                                          );
 
+            sdLog("createShowdownHuds: element " + opponent.id + " isActive=" + isActive, { classList: [...opponent.classList] });
             if (!isActive) return;
 
             const hud = document.createElement("div");
@@ -883,6 +885,7 @@ let showdownHuds = [];
 
         showdownHuds = newShowdownHuds;
         updateShowdownHudPositions();
+        sdLog("createShowdownHuds: HUDs created", showdownHuds.length);
 
         return showdownHuds;
     }
@@ -1669,6 +1672,37 @@ function evaluateBestHand(cards) {
     return bestScore;
 }
 
+// ===== SHOWDOWN HUD DEBUG LOGGING (no behaviour changes) =====
+const SD_DEBUG = true;
+const sdLog = (label, data) => {
+    if (!SD_DEBUG) return;
+    let text = "";
+    if (data !== undefined) {
+        try { text = " " + JSON.stringify(data); } catch (e) { text = " <unserialisable: " + e.message + ">"; }
+    }
+    console.log("[SD-DEBUG] " + label + text);
+};
+const sdCodes = (str) => [...String(str ?? "")].map(c => c.charCodeAt(0).toString(16)).join(" ");
+const sdDumpReveals = () => [...playersLastReveals.entries()].map(([k, v]) => ({ key: k, codes: sdCodes(k), cards: v }));
+const sdDescribeOpponent = (opponent) => {
+    // Debug helper must never be able to break the showdown logic.
+    try {
+        return {
+            id: opponent.id,
+            tag: opponent.tagName,
+            className: String(opponent.className),
+            pElements: [...opponent.querySelectorAll("p")].map(p => ({ cls: String(p.className), text: p.textContent })),
+            nameLikeElements: [...opponent.querySelectorAll('[class*="name"]')].map(el => ({
+                tag: el.tagName, cls: String(el.className), textContent: el.textContent, innerText: el.innerText
+            })),
+            scriptPlayernameAttr: (document.querySelector('script[playername]') || { getAttribute: () => "<<NO script[playername] ELEMENT>>" }).getAttribute("playername"),
+            moduleLevelPlayerName: playerName
+        };
+    } catch (e) {
+        return { describeFailed: String(e) };
+    }
+};
+
 function calculateShowdownEquities(showdownHuds, communityCards) {
     const players = [];
 
@@ -1687,8 +1721,20 @@ function calculateShowdownEquities(showdownHuds, communityCards) {
         const holeCardString = playersLastReveals.get(playerName);
         const holeCards = parseHoleCards(holeCardString);
 
+        sdLog("[Equity] lookup for opponent", {
+            opponent: sdDescribeOpponent(opponent),
+            hasSelfClass,
+            resolvedName: playerName,
+            resolvedNameCodes: sdCodes(playerName),
+            nameElementFound: !!nameElement,
+            holeCardStringFound: holeCardString,
+            parsedCardCount: holeCards.length,
+            knownReveals: sdDumpReveals()
+        });
+
         if (!playerName || holeCards.length !== 2) {
             hud.textContent = "?";
+            sdLog("[Equity] SHOWING '?' because", !playerName ? "no player name resolved" : (holeCardString === undefined ? "name '" + playerName + "' has NO entry in playersLastReveals" : "revealed string parsed to " + holeCards.length + " cards"));
             console.warn(`[Equity] Missing hole cards for ${playerName || "unknown player"}`);
             continue;
         }
@@ -1704,7 +1750,8 @@ function calculateShowdownEquities(showdownHuds, communityCards) {
 
     const board = convertCommunityCards(communityCards);
 
-    if (board.length < 3 || board.length > 5) return;
+    sdLog("[Equity] players resolved / board", { players: players.map(p => ({ name: p.name, cards: p.holeCards })), boardSize: board.length, board });
+    if (board.length < 3 || board.length > 5) { sdLog("[Equity] aborting: board size out of range", board.length); return; }
 
     // Build a deck excluding every known hole card and community card.
     const deck = [];
@@ -1724,6 +1771,7 @@ function calculateShowdownEquities(showdownHuds, communityCards) {
 
     // Duplicate cards indicate invalid or inconsistent input.
     if (new Set(knownKeys).size !== knownKeys.length) {
+        sdLog("[Equity] DUPLICATE cards -> all HUDs forced to '?'", knownKeys);
         console.error("[Equity] Duplicate cards detected.");
         players.forEach(player => player.hud.textContent = "?");
         return;
@@ -1972,8 +2020,20 @@ function calculatePreflopEquitiesMonteCarlo(showdownHuds) {
 
        console.log(`[Preflop] ${playerName}: ${holeCardString} (${holeCards.length} cards)`);
 
+        sdLog("[Preflop] lookup for opponent", {
+            opponent: sdDescribeOpponent(opponent),
+            hasSelfClass,
+            resolvedName: playerName,
+            resolvedNameCodes: sdCodes(playerName),
+            nameElementFound: !!nameElement,
+            holeCardStringFound: holeCardString,
+            parsedCardCount: holeCards.length,
+            knownReveals: sdDumpReveals()
+        });
+
         if (!playerName || holeCards.length !== 2) {
             hud.textContent = "?";
+            sdLog("[Preflop] SHOWING '?' because", !playerName ? "no player name resolved" : (holeCardString === undefined ? "name '" + playerName + "' has NO entry in playersLastReveals" : "revealed string parsed to " + holeCards.length + " cards"));
             console.warn(`[Preflop] Missing cards for ${playerName || "unknown player"}`);
             continue;
         }
@@ -1986,6 +2046,7 @@ function calculatePreflopEquitiesMonteCarlo(showdownHuds) {
     }
 
     if (players.length < 2) {
+        sdLog("[Preflop] fewer than 2 players with usable cards", { usable: players.map(p => p.name), totalHuds: showdownHuds.length });
         console.warn("[Preflop] Need at least two players.");
         return;
     }
@@ -2005,6 +2066,7 @@ function calculatePreflopEquitiesMonteCarlo(showdownHuds) {
 
 
     if (new Set(knownKeys).size !== knownKeys.length) {
+        sdLog("[Preflop] DUPLICATE hole cards -> all HUDs forced to '?'", knownKeys);
         console.error("[Preflop] Duplicate hole cards detected.");
         players.forEach(player => player.hud.textContent = "?");
         return;
@@ -2215,25 +2277,36 @@ function removeCommunityCardsOverlay() {
             }
         });
     };
+    // Set to true to hide the player pot / round pot elements during showdown.
+    const HIDE_POTS_DURING_SHOWDOWN = true;
+
     const setPotsHidden = (hidden) => {
-        let style = document.getElementById("poker-hide-pots");
+        // Isolated so a problem here can never interrupt the showdown logic.
+        try {
+            let style = document.getElementById("poker-hide-pots");
 
-        if (!hidden) {
-            if (style) style.remove();
-            return;
-        }
-
-        if (style) return;
-
-        style = document.createElement("style");
-        style.id = "poker-hide-pots";
-        style.textContent = `
-            div[class*="player-pot-"],
-            div[class*="roundPotWrap___"] {
-                opacity: 0 !important;
+            if (!hidden) {
+                if (style) style.remove();
+                return;
             }
-        `;
-        (document.head || document.documentElement).appendChild(style);
+
+            if (!HIDE_POTS_DURING_SHOWDOWN || style) return;
+
+            style = document.createElement("style");
+            style.id = "poker-hide-pots";
+            style.textContent = `
+                div[class*="player-pot-"],
+                div[class*="roundPotWrap___"] {
+                    opacity: 0 !important;
+                }
+            `;
+            (document.head || document.documentElement).appendChild(style);
+
+            console.log("[Pots] hiding, matched elements:",
+                document.querySelectorAll('div[class*="player-pot-"], div[class*="roundPotWrap___"]').length);
+        } catch (e) {
+            console.error("[Poker Enhanced] pot hiding failed:", e);
+        }
     };
     const handleMessage = (message) => {
         const isFake = isLogFake(currentGameLog);
@@ -2303,6 +2376,7 @@ function removeCommunityCardsOverlay() {
         if (message.includes(" reveals ")) {
             playersRevealed.push(message.trim().split(/\s+/)[0]);
             const match = message.match(/^(.+?) reveals \[([^\]]+)\]/);
+            sdLog("REVEALS line", { raw: message, regexMatch: match ? [...match] : "NO MATCH" });
             if (match) {
                 const playerName = match[1].trim();
                 const revealedCards = match[2].split(",").map(card => card.trim());
@@ -2321,18 +2395,23 @@ function removeCommunityCardsOverlay() {
                     return cardMatch[1] + cardCodes[cardMatch[2]];
                 }).join("");
 
+                sdLog("REVEALS parse", { playerName, playerNameCodes: sdCodes(playerName), revealedCards, cards });
                 if (cards) {
                     playersLastReveals.set(playerName, cards);
                     console.log(`[Showdown] ${playerName} revealed: ${cards}`);
+                    sdLog("STORED reveal", { playerName, cards, allReveals: sdDumpReveals() });
                 }
             }
         }
-        else if (message.includes(" BB with [")) {
+        // Winner line with revealed cards. The amount can be shown in BB ("won 12.5 BB with [..]")
+        // or in dollars ("won $98,116 with [..]") depending on the table's display setting.
+        else if (/\swon\s.+?\swith\s\[/.test(message)) {
             playersRevealed.push(message.trim().split(/\s+/)[0]);
 
             // Parse winner's card reveal first
 
             const match = message.match(/^\*?(.+?)\*?\s+won\s+.+?\s+with\s+\[([^\]]+)\]/);
+            sdLog("WINNER line", { raw: message, regexMatch: match ? [...match] : "NO MATCH" });
             if (match) {
                 const playerName = match[1].trim();
                 const revealedCards = match[2].split(",").map(card => card.trim());
@@ -2351,9 +2430,11 @@ function removeCommunityCardsOverlay() {
                     return cardMatch[1] + cardCodes[cardMatch[2]];
                 }).join("");
 
+                sdLog("WINNER parse", { playerName, playerNameCodes: sdCodes(playerName), revealedCards, cards });
                 if (cards && revealedCards.length === 2) {
                     playersLastReveals.set(playerName, cards);
                     console.log(`[Showdown] ${playerName} revealed: ${cards}`);
+                    sdLog("STORED reveal", { playerName, cards, allReveals: sdDumpReveals() });
                 }
             }
 
@@ -2361,6 +2442,7 @@ function removeCommunityCardsOverlay() {
             console.log("Showdown Check: players revealed vs playersInhand: "+playersRevealed.length+","+playersInHand.length+", showdown:"+showdown+", all players revealed: "+allPlayersRevealed+" <-------------------------");
             console.log("revealed: "+playersRevealed);
             console.log("in hand: "+playersInHand);
+            sdLog("SHOWDOWN GATE", { showdown, allPlayersRevealed, playersInHand: [...playersInHand], playersRevealed: [...playersRevealed], betterShowdowns, showdownOverlayExists: !!showdownOverlay, overlayTableExists: !!overlayTable });
             if (showdown&&allPlayersRevealed) {
 
                 // Run showdown
@@ -2380,6 +2462,7 @@ function removeCommunityCardsOverlay() {
 
                 console.log('Parsed community cards:', communityCards);
                 console.log('Flipped cards:', flippedCount);
+                sdLog("RUNNING showdown", { overlayCardCount: overlayCards.length, flippedCount, parsedBoard: communityCards.map(c => c.label) });
 
                 if (betterShowdowns) {
 
@@ -2390,7 +2473,9 @@ function removeCommunityCardsOverlay() {
                         calculatePreflopEquitiesMonteCarlo(showdownHuds);
                     }
 
+                    sdLog("showdownHuds after creation", showdownHuds.map(h => h.opponent.id));
                     const timer = setInterval(() => {
+                        sdLog("TIMER tick", { iterations, flippedCount });
 
                         const flippedCards = [...overlayCards]
                         .map((card, index) => ({ card, index }))
@@ -2429,6 +2514,7 @@ function removeCommunityCardsOverlay() {
                         }
 
                         // Update every player's equity after this street is revealed.
+                        sdLog("calling calculateShowdownEquities", { cardsShown: iterations });
                         calculateShowdownEquities(
                             showdownHuds,
                             communityCards.slice(0, iterations)
@@ -2484,22 +2570,12 @@ function removeCommunityCardsOverlay() {
                 // Entered showdown
                 console.log("Entered showdown");
 
-                // Make the player pot and round pot elements invisible (still in the DOM).
-                const potHideStyle = document.createElement("style");
-                potHideStyle.id = "poker-hide-pots";
-                potHideStyle.textContent = `
-        div[class*="player-pot-"],
-        div[class*="roundPotWrap___"] {
-            opacity: 0 !important;
-        }
-    `;
-                (document.head || document.documentElement).appendChild(potHideStyle);
                 if (betterShowdowns) {
                     const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
                     const table = document.querySelector('div[class^="table___"]');
                     console.log("Began better showdown");
                     fadePageBackground(true);
-                    setPotsHidden(false);
+                    setPotsHidden(true);
                     if (logsPositioner) {
                         logsPositioner.style.opacity = "0";
                     }
