@@ -2150,6 +2150,91 @@ function removeCommunityCardsOverlay() {
 
     window.addEventListener("scroll", updateOverlayPosition, true);
     window.addEventListener("resize", updateOverlayPosition);
+
+    const updateLogImagePosition = () => {
+        if (!logImageOverlay || !logImageOverlay.isConnected) return;
+
+        const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
+
+        if (!logsPositioner) return;
+
+        const rect = logsPositioner.getBoundingClientRect();
+
+        const imgWidth = logImageOverlay.offsetWidth || logImageOverlay.naturalWidth || 0;
+        const imgHeight = logImageOverlay.offsetHeight || logImageOverlay.naturalHeight || 0;
+
+        Object.assign(logImageOverlay.style, {
+            left: `${rect.left + (rect.width - imgWidth) / 2}px`,
+            top: `${rect.top + (rect.height - imgHeight) / 2}px`
+        });
+    };
+
+    window.addEventListener("scroll", updateLogImagePosition, true);
+    window.addEventListener("resize", updateLogImagePosition);
+
+    // Fades the page background to maroon (entering showdown) and back to its
+    // original color (leaving showdown).
+    const PAGE_BG_FADE_MS = 1500;
+    const pageBgOriginals = new Map();
+
+    const fadePageBackground = (toMaroon) => {
+        [document.documentElement, document.body].forEach(el => {
+            if (!el) return;
+
+            let orig = pageBgOriginals.get(el);
+
+            if (toMaroon) {
+                if (orig) {
+                    // Re-entering before a previous fade-out finished.
+                    clearTimeout(orig.timer);
+                } else {
+                    orig = {
+                        inlineColor: el.style.backgroundColor,
+                        inlineTransition: el.style.transition,
+                        computedColor: getComputedStyle(el).backgroundColor,
+                        timer: null
+                    };
+                    pageBgOriginals.set(el, orig);
+                }
+
+                el.style.transition = `background-color ${PAGE_BG_FADE_MS}ms ease`;
+                void el.offsetWidth; // Commit the transition before changing the color.
+                el.style.backgroundColor = "maroon";
+            } else {
+                if (!orig) return;
+
+                clearTimeout(orig.timer);
+                el.style.backgroundColor = orig.computedColor;
+
+                // Once faded back, hand control back to the page's own styles.
+                orig.timer = setTimeout(() => {
+                    el.style.backgroundColor = orig.inlineColor;
+                    el.style.transition = orig.inlineTransition;
+                    pageBgOriginals.delete(el);
+                }, PAGE_BG_FADE_MS + 50);
+            }
+        });
+    };
+    const setPotsHidden = (hidden) => {
+        let style = document.getElementById("poker-hide-pots");
+
+        if (!hidden) {
+            if (style) style.remove();
+            return;
+        }
+
+        if (style) return;
+
+        style = document.createElement("style");
+        style.id = "poker-hide-pots";
+        style.textContent = `
+            div[class*="player-pot-"],
+            div[class*="roundPotWrap___"] {
+                opacity: 0 !important;
+            }
+        `;
+        (document.head || document.documentElement).appendChild(style);
+    };
     const handleMessage = (message) => {
         const isFake = isLogFake(currentGameLog);
         console.log("handling: "+message+ "("+(isFake?"fake":"real")+")");
@@ -2361,6 +2446,9 @@ function removeCommunityCardsOverlay() {
                                     logsPositioner.style.opacity = "1";
                                 }
 
+                                fadePageBackground(false);
+                                setPotsHidden(false);
+
                                 updateOpponentsUI();
 
                                 showdownHuds.forEach(({ hud }) => hud.remove());
@@ -2396,16 +2484,22 @@ function removeCommunityCardsOverlay() {
                 // Entered showdown
                 console.log("Entered showdown");
 
+                // Make the player pot and round pot elements invisible (still in the DOM).
+                const potHideStyle = document.createElement("style");
+                potHideStyle.id = "poker-hide-pots";
+                potHideStyle.textContent = `
+        div[class*="player-pot-"],
+        div[class*="roundPotWrap___"] {
+            opacity: 0 !important;
+        }
+    `;
+                (document.head || document.documentElement).appendChild(potHideStyle);
                 if (betterShowdowns) {
                     const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
                     const table = document.querySelector('div[class^="table___"]');
-                    if (showdownGraphicScrollCheckNeeded) {
-                        document.body.appendChild(logImageOverlay);
-                        updateLogImagePosition();
-                        showdownGraphicScrollCheckNeeded=false;
-                    }
                     console.log("Began better showdown");
-
+                    fadePageBackground(true);
+                    setPotsHidden(false);
                     if (logsPositioner) {
                         logsPositioner.style.opacity = "0";
                     }
@@ -2441,14 +2535,17 @@ function removeCommunityCardsOverlay() {
                             const randomIndex = Math.floor(Math.random() * logImages.length);
 
                             logImageOverlay = document.createElement("img");
+                            logImageOverlay.onload = updateLogImagePosition;
                             logImageOverlay.src = `data:image/png;base64,${logImages[randomIndex]}`;
 
                             Object.assign(logImageOverlay.style, {
                                 position: "fixed",
                                 left: `${logRect.left}px`,
                                 top: `${logRect.top}px`,
-                                width: `${logRect.width}px`,
-                                height: `${logRect.height}px`,
+                                width: "auto",
+                                height: "auto",
+                                maxWidth: "none",
+                                maxHeight: "none",
                                 zIndex: "2147483648",
                                 pointerEvents: "none",
                                 margin: "0",
