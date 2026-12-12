@@ -140,7 +140,7 @@ class PokerPlayer {
     'use strict';
 
     const logPrefix="Current game history: \n";
-    let currentAdvice="...",showdownGraphicScrollCheckNeeded=true,streetCounter=0,logImageOverlay=null,assistDiv = null,allPlayersRevealed=false,antiMisclick=GM_getValue("antiMisclick",false),actionHud=GM_getValue("actionHud",false),playersInHand=[],playersRevealed=[],skipNext=false,holdemWrapper = null,forceBtnOff=false, isPostFlop=false, currentBetLevel=1,currentGameLog = logPrefix+"[!] The start of this game's history is missing and has not been documented likely to the user joining the table mid-game but begins here\n";
+    let currentAdvice="...",streetCounter=0,logImageOverlay=null,assistDiv = null,allPlayersRevealed=false,antiMisclick=GM_getValue("antiMisclick",false),actionHud=GM_getValue("actionHud",false),playersInHand=[],playersRevealed=[],skipNext=false,holdemWrapper = null,forceBtnOff=false, isPostFlop=false, currentBetLevel=1,currentGameLog = logPrefix+"[!] The start of this game's history is missing and has not been documented likely to the user joining the table mid-game but begins here\n";
     let playerRegistry = {}, hudPositions = GM_getValue("hudPositions", {}), showdownOverlay=null,showdown=false,betterShowdowns=true;
     const playersLastReveals = new Map();
     let currentStreet="preflop",playerCards="",playerIsPreflopAggressor=false,playerStack=0,communityCards="",playerName,isTournamentMode=false,rngHidden=GM_getValue("rngHidden", true),hudHidden=GM_getValue("hudHidden", true),debugMode=GM_getValue("debugMode", false),hasActed=false,positionNo=null;
@@ -2111,33 +2111,8 @@ function calculatePreflopEquitiesMonteCarlo(showdownHuds) {
     }
 
     runBatch();
-}Object.assign(logImageOverlay.style, {
-    position: "fixed",
-    pointerEvents: "none",
-    margin: "0",
-    display: "block",
-    zIndex: "2147483648"
-});
+}
 
-const updateLogImagePosition = () => {
-    if (!showdown || !logImageOverlay) return;
-
-    const logsPositioner = document.querySelector('div[class^="logsPositioner___"]');
-
-    if (!logsPositioner) return;
-
-    const rect = logsPositioner.getBoundingClientRect();
-
-    Object.assign(logImageOverlay.style, {
-        left: `${rect.left}px`,
-        top: `${rect.top}px`,
-        width: `${rect.width}px`,
-        height: `${rect.height}px`
-    });
-};
-
-window.addEventListener("scroll", updateLogImagePosition, true);
-window.addEventListener("resize", updateLogImagePosition);
 function removeCommunityCardsOverlay() {
     const overlay = document.getElementById('modified-community-cards');
 
@@ -2404,10 +2379,6 @@ function removeCommunityCardsOverlay() {
 
                                 table.style.visibility = "visible";
 
-                                window.removeEventListener("scroll", updateLogImagePosition, true);
-                                window.removeEventListener("resize", updateLogImagePosition);
-                                showdownGraphicScrollCheckNeeded=true;
-
                                 showdown = false;
                                 clearInterval(timer);
                             }, 2000);
@@ -2485,6 +2456,7 @@ function removeCommunityCardsOverlay() {
                             });
 
                             document.body.appendChild(logImageOverlay);
+                            updateLogImagePosition();
                         }
 
                         showdownOverlay = createCommunityCardsOverlay();
